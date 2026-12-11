@@ -1,87 +1,313 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kho Script Bảo Mật</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,sans-serif;min-height:100vh;background:#020617 center/cover fixed;color:#f8fafc;padding:24px 16px;overflow-x:hidden}
-#bgc{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-body::before{content:"";position:fixed;inset:0;background:rgba(2,6,23,var(--dim,.1));z-index:0;pointer-events:none}
-.wrap{max-width:980px;margin:auto;position:relative;z-index:1}
-.lock{position:fixed;inset:0;background:rgba(2,6,23,.75);backdrop-filter:blur(10px);z-index:99;display:flex;align-items:center;justify-content:center;padding:16px}
-.card{background:rgba(15,23,42,.75);border:1px solid rgba(56,189,248,.4);color:#fff;padding:24px;border-radius:14px;width:100%;max-width:360px;text-align:center}
-.card input,.card button{width:100%;padding:10px;border-radius:8px;margin-top:10px;border:1px solid #334155;background:rgba(15,23,42,.8);color:#fff}
-.bar{background:rgba(15,23,42,.35);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);padding:12px;border-radius:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.bar input{padding:8px 12px;border:1px solid rgba(255,255,255,.25);border-radius:8px;min-width:210px;background:rgba(2,6,23,.45);color:#fff}
-.btn{padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(30,41,59,.55);color:#f8fafc;cursor:pointer;font-weight:500}
-.blue{background:#2563eb;color:#fff;border-color:#3b82f6}.amber{background:#d97706;color:#fff;border-color:#f59e0b}.red{color:#fca5a5;border-color:rgba(248,113,113,.5)}
-.tbl{background:rgba(15,23,42,.32);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.22);border-radius:12px;overflow:hidden}
-table{width:100%;border-collapse:collapse;table-layout:fixed}
-th{background:rgba(30,41,59,.45);text-align:left;padding:10px 14px;color:#38bdf8}th:first-child{width:28%}
-td{padding:12px 14px;border-top:1px solid rgba(255,255,255,.15);vertical-align:top}
-.cscript{display:flex;gap:8px;align-items:flex-start}
-pre{flex:1;background:rgba(2,6,23,.48);color:#f1f5f9;padding:10px;border-radius:8px;font:13px/1.4 Consolas,monospace;max-height:130px;overflow:auto;white-space:pre-wrap;word-break:break-all;border:1px solid rgba(255,255,255,.12)}
-mark{background:#fde047;color:#000}
-.mbg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
-.mbg.open{display:flex}
-.mod{background:#0f172a;color:#fff;border:1px solid #334155;border-radius:12px;padding:18px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px}
-.mod input,.mod textarea{width:100%;padding:9px;border:1px solid #334155;border-radius:8px;background:#020617;color:#fff}
-.mod textarea{min-height:140px;font:13px Consolas,monospace}
-body.ro .eo{display:none!important}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kho Script Bảo Mật</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+    canvas#bgc { position: fixed; inset: 0; z-index: -1; }
+    .lock { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .lock.hidden { display: none; }
+    .card { background: #1e293b; border: 1px solid #334155; padding: 28px; border-radius: 16px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+    .card h2 { margin: 0 0 8px; font-size: 22px; color: #38bdf8; }
+    .card p { margin: 0 0 20px; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    .card input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; margin-bottom: 12px; outline: none; }
+    .card input:focus { border-color: #38bdf8; }
+    .btn { padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: 0.2s; }
+    .btn-primary { background: #0284c7; color: #fff; width: 100%; padding: 12px; font-size: 15px; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-auth { background: #334155; color: #e2e8f0; width: 100%; margin-top: 10px; font-size: 13px; }
+    .btn-auth:hover { background: #475569; }
+    .warn-unikey { color: #fbbf24; font-size: 12px; margin-bottom: 10px; display: none; }
+    .status-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; margin-bottom: 14px; font-weight: 600; }
+    .badge-ok { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-no { background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.3); }
+    .container { width: 100%; max-width: 900px; padding: 24px 16px; }
+    .topbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: rgba(30, 41, 59, 0.85); padding: 14px 18px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 20px; }
+    .search-box { flex: 1; min-width: 200px; padding: 9px 14px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; outline: none; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-add { background: #10b981; color: #fff; }
+    .btn-bak { background: #0284c7; color: #fff; }
+    .btn-chg { background: #8b5cf6; color: #fff; }
+    .btn-lock { background: #ef4444; color: #fff; }
+    table { width: 100%; border-collapse: collapse; background: rgba(30, 41, 59, 0.85); border-radius: 12px; overflow: hidden; border: 1px solid #334155; }
+    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #334155; }
+    th { background: #1e293b; color: #94a3b8; font-size: 13px; }
+    .code-preview { font-family: monospace; background: #0f172a; padding: 6px 10px; border-radius: 6px; font-size: 13px; color: #38bdf8; max-width: 350px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+    .modal.open { display: flex; }
+    .modal-box { background: #1e293b; border: 1px solid #475569; border-radius: 14px; padding: 24px; width: 100%; max-width: 500px; }
+    .modal-box input, .modal-box textarea { width: 100%; padding: 10px; margin: 8px 0 14px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; }
+  </style>
 </head>
-<body class="ro">
-<canvas id="bgc"></canvas>
-<div class="lock" id="lock"><div class="card"><h2 id="lt"></h2><p id="ld" style="color:#94a3b8;font-size:.88rem;margin-top:6px"></p><input type="password" id="pw" placeholder="Mật khẩu (>= 6 ký tự)..." onkeydown="if(event.key==='Enter')unlock()"><button class="btn blue" onclick="unlock()">Giải Mã & Mở Kho</button></div></div>
-<div class="wrap">
-  <div class="bar">
-    <div style="display:flex;align-items:center;gap:8px"><input id="q" placeholder="Tìm tên hoặc nội dung script..." oninput="render()"><span id="cnt" style="font-size:.85rem;color:#cbd5e1"></span></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <button class="btn blue eo" onclick="openM1()">+ Thêm</button>
-      <button class="btn amber" id="roBtn" onclick="toggleRo()">Đang khóa sửa</button>
-      <button class="btn eo" onclick="m2.classList.add('open')">Hình nền</button>
-      <button class="btn" onclick="bak()">Lưu file</button>
-      <button class="btn eo" onclick="rf.click()">Mở file</button>
-      <button class="btn red" onclick="lockNow()">Khóa ngay</button>
-      <input type="file" id="rf" accept=".json" hidden onchange="res(event)">
+<body>
+  <canvas id="bgc"></canvas>
+  <div id="lockScreen" class="lock">
+    <div class="card">
+      <h2>🔒 Kho Script Bảo Mật</h2>
+      <div id="authStatus" class="status-badge badge-no">Chưa có ủy quyền thiết bị</div>
+      <p id="lockDesc">Vui lòng nạp tệp ủy quyền gốc và nhập mật khẩu giải mã để truy cập.</p>
+      <input type="password" id="pw" placeholder="Nhập mật khẩu giải mã..." onkeydown="if(event.key==='Enter') unlock()" oninput="checkUnikey(this.value)" />
+      <div id="unikeyWarn" class="warn-unikey">⚠️ Phát hiện dấu tiếng Việt! Hãy tắt Unikey (V → E).</div>
+      <button class="btn btn-primary" onclick="unlock()">Mở khóa truy cập</button>
+      <button class="btn btn-auth" onclick="document.getElementById('authFile').click()">🔑 Ủy quyền thiết bị (Nạp tệp dữ liệu gốc)</button>
+      <input type="file" id="authFile" style="display:none" onchange="authorizeFile(event)" />
     </div>
   </div>
-  <div class="tbl"><table><thead><tr><th>Tên Script</th><th>Script</th></tr></thead><tbody id="tb"></tbody></table></div>
-</div>
-<div class="mbg" id="m1"><div class="mod"><h3 id="ft">Thêm Script</h3><input type="hidden" id="iid"><input id="iname" placeholder="Tên script..."><textarea id="icode" placeholder="Dán code..."></textarea><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="m1.classList.remove('open')">Hủy</button><button class="btn blue" onclick="save()">Lưu</button></div></div></div>
-<div class="mbg" id="m2"><div class="mod"><h3>Hình Nền / Ảnh Động GIF</h3><input type="file" accept="image/*" onchange="bgFile(event)"><input id="burl" placeholder="Hoặc dán link ảnh động GIF https://..."><label>Độ tối: <input type="range" id="bdim" min="0" max=".85" step=".05" value=".1" oninput="setDim(this.value)"></label><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn red" onclick="clearBg()">Nền động cực quang</button><button class="btn" onclick="m2.classList.remove('open')">Đóng</button><button class="btn blue" onclick="bgUrl()">Áp dụng</button></div></div></div>
-<script>
-const DK="mil_v7",BK="mil_bg7",FK="mil_f7";let pass="",data=[],ro=true,tm;
-document.oncontextmenu=e=>e.preventDefault();
-document.onkeydown=e=>{if(e.key==="F12"||(e.ctrlKey&&e.shiftKey&&"IJC".includes(e.key.toUpperCase()))||(e.ctrlKey&&e.key.toUpperCase()==="U"))e.preventDefault()};
-const rst=()=>{clearTimeout(tm);if(pass)tm=setTimeout(lockNow,120000)};["mousemove","keydown","click"].forEach(ev=>document.addEventListener(ev,rst));
-function hashP(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){let c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
-function enc(obj,p){const str=unescape(encodeURIComponent(JSON.stringify({v:hashP(p),d:obj}))),k=p+hashP(p);let out=[];for(let i=0;i<str.length;i++)out.push(str.charCodeAt(i)^k.charCodeAt(i%k.length));return btoa(JSON.stringify(out))}
-function dec(raw,p){const arr=JSON.parse(atob(raw)),k=p+hashP(p);let s="";for(let i=0;i<arr.length;i++)s+=String.fromCharCode(arr[i]^k.charCodeAt(i%k.length));const res=JSON.parse(decodeURIComponent(escape(s)));if(res.v!==hashP(p))throw 0;return res.d}
-function init(){const h=!!localStorage.getItem(DK),f=+(localStorage.getItem(FK)||0);lt.textContent=h?"KHO MÃ HÓA BẢO MẬT":"TẠO MẬT KHẨU KHO";ld.textContent=h?`Nhập mật khẩu (Sai ${f}/5 lần tự hủy).`:"Đặt mật khẩu (>= 6 ký tự) để khóa kho script."}
-function unlock(){const p=pw.value;if(p.length<6)return alert("Mật khẩu phải từ 6 ký tự trở lên!");const r=localStorage.getItem(DK);if(!r){pass=p;data=[{id:1,name:"Script mẫu bảo mật",code:'print("Đã khóa bằng mật khẩu của bạn!")'}];sync();lock.style.display="none";rst();render()}else{try{data=dec(r,p);pass=p;localStorage.removeItem(FK);lock.style.display="none";rst();render()}catch{const f=+(localStorage.getItem(FK)||0)+1;if(f>=5){localStorage.removeItem(DK);localStorage.removeItem(FK);alert("Sai 5 lần! Toàn bộ dữ liệu đã tự hủy.");init()}else{localStorage.setItem(FK,f);alert(`Sai mật khẩu! Còn ${5-f} lần.`)}pw.value=""}}}
-function lockNow(){pass="";data=[];pw.value="";tb.innerHTML="";ro=true;document.body.classList.add("ro");roBtn.textContent="Đang khóa sửa";roBtn.className="btn amber";init();lock.style.display="flex"}
-function toggleRo(){if(ro&&prompt("Nhập lại mật khẩu để mở khóa sửa:")!==pass)return alert("Sai mật khẩu!");ro=!ro;document.body.classList.toggle("ro",ro);roBtn.textContent=ro?"Đang khóa sửa":"Cho phép sửa";roBtn.className=ro?"btn amber":"btn"}
-function sync(){if(pass)localStorage.setItem(DK,enc(data,pass))}
-const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),hl=(t,q)=>!q?esc(t):esc(t).replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")})`,"gi"),"<mark>$1</mark>");
-function render(){const v=q.value.trim(),vl=v.toLowerCase(),l=data.filter(x=>x.name.toLowerCase().includes(vl)||x.code.toLowerCase().includes(vl));cnt.textContent=`${l.length}/${data.length}`;tb.innerHTML=l.length?l.map(x=>`<tr><td><b>${hl(x.name,v)}</b><div class="eo" style="margin-top:8px;display:flex;gap:5px"><button class="btn" style="padding:3px 8px;font-size:12px" onclick="openM1(${x.id})">Sửa</button><button class="btn red" style="padding:3px 8px;font-size:12px" onclick="del(${x.id})">Xóa</button></div></td><td><div class="cscript"><pre>${hl(x.code,v)}</pre><button class="btn blue" onclick="cp(${x.id},this)">Sao chép</button></div></td></tr>`).join(""):'<tr><td colspan="2" style="text-align:center;padding:20px">Trống.</td></tr>'}
-function cp(id,b){const x=data.find(i=>i.id===id);if(x)navigator.clipboard.writeText(x.code).then(()=>{b.textContent="Đã chép!";setTimeout(()=>b.textContent="Sao chép",1200)})}
-function openM1(id=null){if(ro)return;m1.classList.add("open");const x=id?data.find(i=>i.id===id):null;ft.textContent=x?"Sửa":"Thêm";iid.value=x?x.id:"";iname.value=x?x.name:"";icode.value=x?x.code:""}
-function save(){if(ro)return;const id=iid.value,n=iname.value.trim(),c=icode.value;if(!n||!c.trim())return alert("Nhập đủ tên và script!");data=id?data.map(x=>x.id==id?{id:+id,name:n,code:c}:x):[{id:Date.now(),name:n,code:c},...data];sync();m1.classList.remove("open");render()}
-function del(id){if(!ro&&confirm("Xóa?")){data=data.filter(x=>x.id!==id);sync();render()}}
-function bak(){const r=localStorage.getItem(DK);if(!r)return;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([r]));a.download="scripts-baomat.json";a.click()}
-function res(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=dec(ev.target.result,pass);if(!Array.isArray(d))throw 0;data=d;sync();render();alert("Khôi phục xong!")}catch{alert("Sai mật khẩu hoặc file lỗi!")}};r.readAsText(f);e.target.value=""}
-function loadBg(){const b=JSON.parse(localStorage.getItem(BK)||"{}");document.body.style.backgroundImage=b.img?`url("${b.img}")`:"none";bgc.style.display=b.img?"none":"block";if(b.dim!=null){document.body.style.setProperty("--dim",b.dim);bdim.value=b.dim}}
-function saveBg(img,dim){const b=JSON.parse(localStorage.getItem(BK)||"{}");localStorage.setItem(BK,JSON.stringify({img:img!==undefined?img:b.img,dim:dim!==undefined?dim:(b.dim??.1)}));loadBg()}
-function bgFile(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{saveBg(ev.target.result);m2.classList.remove("open")};r.readAsDataURL(f)}
-function bgUrl(){if(burl.value.trim())saveBg(burl.value.trim());m2.classList.remove("open")}
-function setDim(v){document.body.style.setProperty("--dim",v);saveBg(undefined,v)}
-function clearBg(){localStorage.removeItem(BK);loadBg();m2.classList.remove("open")}
-const ctx=bgc.getContext("2d");let W,H,t=0;const rsz=()=>{W=bgc.width=innerWidth;H=bgc.height=innerHeight};rsz();onresize=rsz;
-const orbs=[{c:"#0ea5e9",r:340,sx:1.1,sy:.8},{c:"#a855f7",r:380,sx:.9,sy:1.2},{c:"#ec4899",r:300,sx:1.3,sy:.7},{c:"#10b981",r:320,sx:.7,sy:1.1}];
-(function loop(){t+=.018;ctx.fillStyle="#020617";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="screen";orbs.forEach((o,i)=>{const x=W/2+Math.cos(t*o.sx+i*1.6)*(W*.35),y=H/2+Math.sin(t*o.sy+i*2.1)*(H*.35),g=ctx.createRadialGradient(x,y,0,x,y,o.r);g.addColorStop(0,o.c);g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,o.r,0,7);ctx.fill()});ctx.globalCompositeOperation="source-over";requestAnimationFrame(loop)})();
-loadBg();init();
-</script>
+  <div class="container">
+    <div class="topbar">
+      <input type="text" id="q" class="search-box" placeholder="Tìm tên hoặc nội dung script..." oninput="render()" />
+      <div class="actions">
+        <button class="btn btn-add" onclick="openModal()">+ Thêm Script</button>
+        <button class="btn btn-bak" onclick="bak()">Lưu file</button>
+        <button class="btn btn-chg" onclick="changePass()">Đổi mật khẩu</button>
+        <button class="btn btn-lock" onclick="lockNow()">Khóa ngay</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Tên Script (<span id="cnt">0</span>)</th>
+          <th>Nội dung</th>
+          <th style="width:180px">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+  <div id="modal" class="modal">
+    <div class="modal-box">
+      <h3 style="margin-top:0">Thông tin Script</h3>
+      <input type="hidden" id="editId" />
+      <label>Tên Script</label>
+      <input type="text" id="sName" placeholder="Ví dụ: Auto Farm..." />
+      <label>Mã Script</label>
+      <textarea id="sCode" rows="6" placeholder="Dán code vào đây..."></textarea>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn" style="background:#475569;color:#fff" onclick="closeModal()">Hủy</button>
+        <button class="btn btn-add" onclick="saveScript()">Lưu lại</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const DK = 'mil_v7', FAIL_KEY = 'mil_fail_count', BAN_KEY = 'mil_ban_until';
+    let pass = '', data = [], idleTimer = null;
+
+    function hashP(s) {
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < s.length; i++) {
+        let c = s.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 2654435761);
+        h2 = Math.imul(h2 ^ c, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+    }
+
+    function enc(obj, p) {
+      const str = unescape(encodeURIComponent(JSON.stringify({ v: hashP(p), d: obj })));
+      const k = p + hashP(p);
+      const arr = [];
+      for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i) ^ k.charCodeAt(i % k.length));
+      return btoa(JSON.stringify(arr));
+    }
+
+    function dec(raw, p) {
+      const arr = JSON.parse(atob(raw));
+      const k = p + hashP(p);
+      let s = '';
+      for (let i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i] ^ k.charCodeAt(i % k.length));
+      const o = JSON.parse(decodeURIComponent(escape(s)));
+      if (o.v !== hashP(p)) throw new Error('Sai');
+      return o.d;
+    }
+
+    function checkUnikey(val) {
+      const hasVN = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(val);
+      document.getElementById('unikeyWarn').style.display = hasVN ? 'block' : 'none';
+    }
+
+    function updateAuthUI() {
+      const hasData = !!localStorage.getItem(DK);
+      const badge = document.getElementById('authStatus');
+      const desc = document.getElementById('lockDesc');
+      if (hasData) {
+        badge.className = 'status-badge badge-ok';
+        badge.textContent = '✓ Thiết bị đã được ủy quyền';
+        desc.textContent = 'Nhập mật khẩu để giải mã kho script của bạn.';
+      } else {
+        badge.className = 'status-badge badge-no';
+        badge.textContent = '✕ Chưa có ủy quyền thiết bị';
+        desc.textContent = 'Truy cập bị từ chối. Bấm nút bên dưới để nạp tệp dữ liệu gốc (hoặc tạo kho mới nếu là chủ sở hữu).';
+      }
+    }
+
+    function checkBan() {
+      const banUntil = parseInt(localStorage.getItem(BAN_KEY) || '0', 10);
+      if (Date.now() < banUntil) {
+        const mins = Math.ceil((banUntil - Date.now()) / 60000);
+        alert(`⛔ Thiết bị đang bị khóa tạm thời do nhập sai quá nhiều lần. Vui lòng thử lại sau ${mins} phút!`);
+        return true;
+      }
+      return false;
+    }
+
+    function unlock() {
+      if (checkBan()) return;
+      const p = document.getElementById('pw').value;
+      if (p.length < 6) return alert('Mật khẩu phải từ 6 ký tự trở lên!');
+      const raw = localStorage.getItem(DK);
+      if (!raw) {
+        if (!confirm('Thiết bị này chưa có dữ liệu ủy quyền.\nBạn có muốn khởi tạo một kho dữ liệu mới bằng mật khẩu này không?')) return;
+        pass = p; data = []; sync(); enterApp(); return;
+      }
+      try {
+        data = dec(raw, p); pass = p; localStorage.removeItem(FAIL_KEY); enterApp();
+      } catch (e) {
+        const fails = parseInt(localStorage.getItem(FAIL_KEY) || '0', 10) + 1;
+        localStorage.setItem(FAIL_KEY, fails);
+        if (fails >= 3) {
+          localStorage.setItem(BAN_KEY, Date.now() + 30 * 60 * 1000);
+          localStorage.removeItem(FAIL_KEY);
+          alert('⛔ Nhập sai 3 lần! Hệ thống đã khóa cứng trong 30 phút.');
+        } else {
+          alert(`❌ Sai mật khẩu! Bạn còn ${3 - fails} lần thử trước khi bị khóa.`);
+        }
+      }
+    }
+
+    function authorizeFile(e) {
+      if (checkBan()) return;
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const raw = reader.result.trim();
+        try {
+          JSON.parse(atob(raw));
+          localStorage.setItem(DK, raw);
+          updateAuthUI();
+          alert('✅ Đã nạp tệp ủy quyền thành công! Bây giờ hãy nhập mật khẩu của tệp này để mở khóa.');
+        } catch {
+          alert('❌ Tệp không hợp lệ hoặc không phải tệp sao lưu của hệ thống!');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function enterApp() {
+      document.getElementById('pw').value = '';
+      document.getElementById('lockScreen').classList.add('hidden');
+      render(); resetIdleTimer();
+    }
+
+    function lockNow() {
+      pass = ''; data = [];
+      document.getElementById('tb').innerHTML = '';
+      document.getElementById('pw').value = '';
+      document.getElementById('lockScreen').classList.remove('hidden');
+      updateAuthUI(); clearTimeout(idleTimer);
+    }
+
+    function resetIdleTimer() {
+      clearTimeout(idleTimer);
+      if (pass) idleTimer = setTimeout(() => { lockNow(); alert('🔒 Hệ thống tự động khóa do không thao tác trong 2 phút.'); }, 120000);
+    }
+    ['click', 'keydown', 'mousemove'].forEach(ev => document.addEventListener(ev, resetIdleTimer));
+
+    function sync() { if (pass) localStorage.setItem(DK, enc(data, pass)); }
+
+    function changePass() {
+      const oldP = prompt('Nhập lại mật khẩu hiện tại để xác minh:');
+      if (oldP !== pass) return alert('❌ Mật khẩu hiện tại không đúng!');
+      const newP = prompt('Nhập mật khẩu mới (từ 6 ký tự trở lên, nên tắt Unikey):');
+      if (!newP || newP.length < 6) return alert('Mật khẩu mới phải từ 6 ký tự trở lên!');
+      pass = newP; sync();
+      alert('✅ Đã đổi mật khẩu thành công! Hãy bấm "Lưu file" ngay để tải bản sao lưu mới.');
+    }
+
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function render() {
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const list = data.filter(x => x.name.toLowerCase().includes(q) || x.code.toLowerCase().includes(q));
+      document.getElementById('cnt').textContent = `${list.length}/${data.length}`;
+      document.getElementById('tb').innerHTML = list.map(x => `
+        <tr>
+          <td><strong>${esc(x.name)}</strong></td>
+          <td><div class="code-preview">${esc(x.code)}</div></td>
+          <td>
+            <button class="btn btn-bak" style="padding:5px 9px;font-size:12px" onclick="cp('${x.id}')">Chép</button>
+            <button class="btn btn-chg" style="padding:5px 9px;font-size:12px" onclick="openModal('${x.id}')">Sửa</button>
+            <button class="btn btn-lock" style="padding:5px 9px;font-size:12px" onclick="del('${x.id}')">Xóa</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function cp(id) {
+      const item = data.find(x => x.id === id);
+      if (item) { navigator.clipboard.writeText(item.code); alert('✅ Đã sao chép: ' + item.name); }
+    }
+
+    function openModal(id = null) {
+      const item = id ? data.find(x => x.id === id) : null;
+      document.getElementById('editId').value = item ? item.id : '';
+      document.getElementById('sName').value = item ? item.name : '';
+      document.getElementById('sCode').value = item ? item.code : '';
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+    function saveScript() {
+      const id = document.getElementById('editId').value;
+      const name = document.getElementById('sName').value.trim();
+      const code = document.getElementById('sCode').value.trim();
+      if (!name || !code) return alert('Vui lòng nhập đủ tên và mã script!');
+      if (id) {
+        const idx = data.findIndex(x => x.id === id);
+        if (idx > -1) data[idx] = { id, name, code };
+      } else {
+        data.push({ id: Date.now().toString(36), name, code });
+      }
+      sync(); render(); closeModal();
+    }
+
+    function del(id) {
+      if (!confirm('Bạn chắc chắn muốn xóa script này?')) return;
+      data = data.filter(x => x.id !== id); sync(); render();
+    }
+
+    function bak() {
+      const raw = localStorage.getItem(DK);
+      if (!raw) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([raw], { type: 'text/plain' }));
+      a.download = `kho-script-bao-mat-${new Date().toISOString().slice(0,10)}.txt`;
+      a.click();
+    }
+
+    const ctx = document.getElementById('bgc').getContext('2d');
+    let w, h;
+    const resize = () => { w = bgc.width = innerWidth; h = bgc.height = innerHeight; };
+    window.onresize = resize; resize();
+    const orbs = [{ c: '#0ea5e9', r: 280, x: 0.2, y: 0.3, s: 0.001 }, { c: '#6366f1', r: 320, x: 0.8, y: 0.7, s: 0.0012 }];
+    let t = 0;
+    (function loop() {
+      t++; ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = 'lighter';
+      orbs.forEach((o, i) => {
+        const cx = w * o.x + Math.sin(t * o.s + i) * 60, cy = h * o.y + Math.cos(t * o.s + i) * 60;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, o.r);
+        g.addColorStop(0, o.c + '33'); g.addColorStop(1, 'transparent');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, o.r, 0, Math.PI * 2); ctx.fill();
+      });
+      requestAnimationFrame(loop);
+    })();
+
+    updateAuthUI();
+  </script>
 </body>
 </html>
