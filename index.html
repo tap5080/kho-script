@@ -10,9 +10,9 @@
     canvas#bgc { position: fixed; inset: 0; z-index: -1; }
     .lock { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
     .lock.hidden { display: none; }
-    .card { background: #1e293b; border: 1px solid #334155; padding: 28px; border-radius: 16px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+    .card { background: #1e293b; border: 1px solid #334155; padding: 28px; border-radius: 16px; width: 100%; max-width: 410px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
     .card h2 { margin: 0 0 8px; font-size: 22px; color: #38bdf8; }
-    .card p { margin: 0 0 20px; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    .card p { margin: 0 0 18px; font-size: 13px; color: #94a3b8; line-height: 1.5; }
     .card input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; margin-bottom: 12px; outline: none; }
     .card input:focus { border-color: #38bdf8; }
     .btn { padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: 0.2s; }
@@ -20,6 +20,7 @@
     .btn-primary:hover { background: #0369a1; }
     .btn-auth { background: #334155; color: #e2e8f0; width: 100%; margin-top: 10px; font-size: 13px; }
     .btn-auth:hover { background: #475569; }
+    .btn-rec { background: transparent; color: #fbbf24; width: 100%; margin-top: 8px; font-size: 13px; text-decoration: underline; }
     .warn-unikey { color: #fbbf24; font-size: 12px; margin-bottom: 10px; display: none; }
     .status-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; margin-bottom: 14px; font-weight: 600; }
     .badge-ok { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
@@ -31,11 +32,12 @@
     .btn-add { background: #10b981; color: #fff; }
     .btn-bak { background: #0284c7; color: #fff; }
     .btn-chg { background: #8b5cf6; color: #fff; }
+    .btn-key { background: #d97706; color: #fff; }
     .btn-lock { background: #ef4444; color: #fff; }
     table { width: 100%; border-collapse: collapse; background: rgba(30, 41, 59, 0.85); border-radius: 12px; overflow: hidden; border: 1px solid #334155; }
     th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #334155; }
     th { background: #1e293b; color: #94a3b8; font-size: 13px; }
-    .code-preview { font-family: monospace; background: #0f172a; padding: 6px 10px; border-radius: 6px; font-size: 13px; color: #38bdf8; max-width: 350px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .code-preview { font-family: monospace; background: #0f172a; padding: 6px 10px; border-radius: 6px; font-size: 13px; color: #38bdf8; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
     .modal.open { display: flex; }
     .modal-box { background: #1e293b; border: 1px solid #475569; border-radius: 14px; padding: 24px; width: 100%; max-width: 500px; }
@@ -53,6 +55,7 @@
       <div id="unikeyWarn" class="warn-unikey">⚠️ Phát hiện dấu tiếng Việt! Hãy tắt Unikey (V → E).</div>
       <button class="btn btn-primary" onclick="unlock()">Mở khóa truy cập</button>
       <button class="btn btn-auth" onclick="document.getElementById('authFile').click()">🔑 Ủy quyền thiết bị (Nạp tệp dữ liệu gốc)</button>
+      <button id="recBtn" class="btn btn-rec" onclick="recoverAccess()" style="display:none">🆘 Quên mật khẩu? Dùng Mã khôi phục</button>
       <input type="file" id="authFile" style="display:none" onchange="authorizeFile(event)" />
     </div>
   </div>
@@ -62,6 +65,7 @@
       <div class="actions">
         <button class="btn btn-add" onclick="openModal()">+ Thêm Script</button>
         <button class="btn btn-bak" onclick="bak()">Lưu file</button>
+        <button class="btn btn-key" onclick="showMasterKey()">Mã khôi phục</button>
         <button class="btn btn-chg" onclick="changePass()">Đổi mật khẩu</button>
         <button class="btn btn-lock" onclick="lockNow()">Khóa ngay</button>
       </div>
@@ -92,8 +96,8 @@
     </div>
   </div>
   <script>
-    const DK = 'mil_v7', FAIL_KEY = 'mil_fail_count', BAN_KEY = 'mil_ban_until';
-    let pass = '', data = [], idleTimer = null;
+    const DK = 'mil_v7', RK = 'mil_v7_rec', FAIL_KEY = 'mil_fail_count', BAN_KEY = 'mil_ban_until';
+    let pass = '', masterKey = '', data = [], idleTimer = null;
 
     function hashP(s) {
       let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -125,6 +129,17 @@
       return o.d;
     }
 
+    function genMasterKey() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let res = [];
+      for (let g = 0; g < 4; g++) {
+        let part = '';
+        for (let i = 0; i < 4; i++) part += chars[Math.floor(Math.random() * chars.length)];
+        res.push(part);
+      }
+      return res.join('-');
+    }
+
     function checkUnikey(val) {
       const hasVN = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(val);
       document.getElementById('unikeyWarn').style.display = hasVN ? 'block' : 'none';
@@ -132,8 +147,10 @@
 
     function updateAuthUI() {
       const hasData = !!localStorage.getItem(DK);
+      const hasRec = !!localStorage.getItem(RK);
       const badge = document.getElementById('authStatus');
       const desc = document.getElementById('lockDesc');
+      document.getElementById('recBtn').style.display = (hasData && hasRec) ? 'block' : 'none';
       if (hasData) {
         badge.className = 'status-badge badge-ok';
         badge.textContent = '✓ Thiết bị đã được ủy quyền';
@@ -149,10 +166,22 @@
       const banUntil = parseInt(localStorage.getItem(BAN_KEY) || '0', 10);
       if (Date.now() < banUntil) {
         const mins = Math.ceil((banUntil - Date.now()) / 60000);
-        alert(`⛔ Thiết bị đang bị khóa tạm thời do nhập sai quá nhiều lần. Vui lòng thử lại sau ${mins} phút!`);
+        alert('⛔ Thiết bị đang bị khóa tạm thời do nhập sai quá nhiều lần. Vui lòng thử lại sau ' + mins + ' phút!');
         return true;
       }
       return false;
+    }
+
+    function recordFail() {
+      const fails = parseInt(localStorage.getItem(FAIL_KEY) || '0', 10) + 1;
+      localStorage.setItem(FAIL_KEY, fails);
+      if (fails >= 3) {
+        localStorage.setItem(BAN_KEY, Date.now() + 30 * 60 * 1000);
+        localStorage.removeItem(FAIL_KEY);
+        alert('⛔ Nhập sai 3 lần! Hệ thống đã khóa cứng trong 30 phút.');
+      } else {
+        alert('❌ Sai mật khẩu/mã khôi phục! Bạn còn ' + (3 - fails) + ' lần thử trước khi bị khóa.');
+      }
     }
 
     function unlock() {
@@ -161,21 +190,42 @@
       if (p.length < 6) return alert('Mật khẩu phải từ 6 ký tự trở lên!');
       const raw = localStorage.getItem(DK);
       if (!raw) {
-        if (!confirm('Thiết bị này chưa có dữ liệu ủy quyền.\nBạn có muốn khởi tạo một kho dữ liệu mới bằng mật khẩu này không?')) return;
-        pass = p; data = []; sync(); enterApp(); return;
+        if (!confirm('Thiết bị này chưa có dữ liệu ủy quyền.\nBạn có muốn khởi tạo kho mới bằng mật khẩu này không?')) return;
+        pass = p; masterKey = genMasterKey(); data = []; sync(); enterApp();
+        alert('🎉 Khởi tạo thành công!\n\n🔑 MÃ KHÔI PHỤC KHẨN CẤP CỦA BẠN:\n' + masterKey + '\n\nHãy lưu lại mã này (hoặc bấm nút "Mã khôi phục" bên trong) để mở khóa nếu lỡ quên mật khẩu!');
+        return;
       }
       try {
-        data = dec(raw, p); pass = p; localStorage.removeItem(FAIL_KEY); enterApp();
-      } catch (e) {
-        const fails = parseInt(localStorage.getItem(FAIL_KEY) || '0', 10) + 1;
-        localStorage.setItem(FAIL_KEY, fails);
-        if (fails >= 3) {
-          localStorage.setItem(BAN_KEY, Date.now() + 30 * 60 * 1000);
-          localStorage.removeItem(FAIL_KEY);
-          alert('⛔ Nhập sai 3 lần! Hệ thống đã khóa cứng trong 30 phút.');
-        } else {
-          alert(`❌ Sai mật khẩu! Bạn còn ${3 - fails} lần thử trước khi bị khóa.`);
-        }
+        data = dec(raw, p); pass = p; localStorage.removeItem(FAIL_KEY);
+        if (!localStorage.getItem(RK)) { masterKey = genMasterKey(); sync(); }
+        enterApp();
+      } catch (e) { recordFail(); }
+    }
+    function recoverAccess() {
+      if (checkBan()) return;
+      const recRaw = localStorage.getItem(RK);
+      if (!recRaw) return alert('Tệp cũ này chưa được tạo Mã khôi phục!');
+      const inputKey = prompt('Nhập Mã khôi phục khẩn cấp 16 ký tự (dạng XXXX-XXXX-XXXX-XXXX):');
+      if (!inputKey) return;
+      const cleanKey = inputKey.trim().toUpperCase();
+      try {
+        const decrypted = dec(recRaw, cleanKey);
+        const newP = prompt('✅ Xác minh Mã khôi phục thành công!\nHãy nhập MẬT KHẨU MỚI (từ 6 ký tự trở lên, nhớ tắt Unikey):');
+        if (!newP || newP.length < 6) return alert('Mật khẩu mới phải từ 6 ký tự trở lên! Thao tác đã hủy.');
+        data = decrypted; pass = newP; masterKey = cleanKey;
+        localStorage.removeItem(FAIL_KEY);
+        sync(); enterApp();
+        alert('✅ Đã khôi phục toàn bộ dữ liệu và cập nhật mật khẩu mới thành công! Hãy bấm "Lưu file" để tải bản sao lưu mới.');
+      } catch (e) { recordFail(); }
+    }
+
+    function showMasterKey() {
+      if (!masterKey) { masterKey = genMasterKey(); sync(); }
+      if (confirm('🔑 MÃ KHÔI PHỤC KHẨN CẤP CỦA BẠN:\n\n' + masterKey + '\n\n(Dùng mã này để mở khóa khi quên mật khẩu)\n\nBấm OK để tải tệp lưu Mã khôi phục về máy tính.')) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(['MA KHOI PHUC KHO SCRIPT:\n' + masterKey + '\n\n(Giu bi mat ma nay, khong chia se cho nguoi la)'], { type: 'text/plain;charset=utf-8' }));
+        a.download = 'MA-KHOI-PHUC-KHAN-CAP.txt';
+        a.click();
       }
     }
 
@@ -185,12 +235,20 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        const raw = reader.result.trim();
+        const content = reader.result.trim();
         try {
-          JSON.parse(atob(raw));
-          localStorage.setItem(DK, raw);
+          if (content.startsWith('{')) {
+            const bundle = JSON.parse(content);
+            if (!bundle.d) throw new Error();
+            localStorage.setItem(DK, bundle.d);
+            if (bundle.r) localStorage.setItem(RK, bundle.r);
+          } else {
+            JSON.parse(atob(content));
+            localStorage.setItem(DK, content);
+            localStorage.removeItem(RK);
+          }
           updateAuthUI();
-          alert('✅ Đã nạp tệp ủy quyền thành công! Bây giờ hãy nhập mật khẩu của tệp này để mở khóa.');
+          alert('✅ Đã nạp tệp ủy quyền thành công! Bây giờ hãy nhập mật khẩu (hoặc dùng Mã khôi phục) để mở khóa.');
         } catch {
           alert('❌ Tệp không hợp lệ hoặc không phải tệp sao lưu của hệ thống!');
         }
@@ -205,7 +263,7 @@
     }
 
     function lockNow() {
-      pass = ''; data = [];
+      pass = ''; masterKey = ''; data = [];
       document.getElementById('tb').innerHTML = '';
       document.getElementById('pw').value = '';
       document.getElementById('lockScreen').classList.remove('hidden');
@@ -218,7 +276,11 @@
     }
     ['click', 'keydown', 'mousemove'].forEach(ev => document.addEventListener(ev, resetIdleTimer));
 
-    function sync() { if (pass) localStorage.setItem(DK, enc(data, pass)); }
+    function sync() {
+      if (!pass) return;
+      localStorage.setItem(DK, enc(data, pass));
+      if (masterKey) localStorage.setItem(RK, enc(data, masterKey));
+    }
 
     function changePass() {
       const oldP = prompt('Nhập lại mật khẩu hiện tại để xác minh:');
@@ -234,17 +296,14 @@
     function render() {
       const q = document.getElementById('q').value.trim().toLowerCase();
       const list = data.filter(x => x.name.toLowerCase().includes(q) || x.code.toLowerCase().includes(q));
-      document.getElementById('cnt').textContent = `${list.length}/${data.length}`;
-      document.getElementById('tb').innerHTML = list.map(x => `
-        <tr>
-          <td><strong>${esc(x.name)}</strong></td>
-          <td><div class="code-preview">${esc(x.code)}</div></td>
-          <td>
-            <button class="btn btn-bak" style="padding:5px 9px;font-size:12px" onclick="cp('${x.id}')">Chép</button>
-            <button class="btn btn-chg" style="padding:5px 9px;font-size:12px" onclick="openModal('${x.id}')">Sửa</button>
-            <button class="btn btn-lock" style="padding:5px 9px;font-size:12px" onclick="del('${x.id}')">Xóa</button>
-          </td>
-        </tr>`).join('');
+      document.getElementById('cnt').textContent = list.length + '/' + data.length;
+      document.getElementById('tb').innerHTML = list.map(x =>
+        '<tr><td><strong>' + esc(x.name) + '</strong></td>' +
+        '<td><div class="code-preview">' + esc(x.code) + '</div></td>' +
+        '<td><button class="btn btn-bak" style="padding:5px 9px;font-size:12px" onclick="cp(\'' + x.id + '\')">Chép</button> ' +
+        '<button class="btn btn-chg" style="padding:5px 9px;font-size:12px" onclick="openModal(\'' + x.id + '\')">Sửa</button> ' +
+        '<button class="btn btn-lock" style="padding:5px 9px;font-size:12px" onclick="del(\'' + x.id + '\')">Xóa</button></td></tr>'
+      ).join('');
     }
 
     function cp(id) {
@@ -282,11 +341,12 @@
     }
 
     function bak() {
-      const raw = localStorage.getItem(DK);
-      if (!raw) return;
+      const d = localStorage.getItem(DK), r = localStorage.getItem(RK);
+      if (!d) return;
+      const payload = JSON.stringify({ d, r });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([raw], { type: 'text/plain' }));
-      a.download = `kho-script-bao-mat-${new Date().toISOString().slice(0,10)}.txt`;
+      a.href = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+      a.download = 'kho-script-uy-quyen-' + new Date().toISOString().slice(0,10) + '.json';
       a.click();
     }
 
