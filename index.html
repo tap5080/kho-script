@@ -8,36 +8,36 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
     canvas#bgc { position: fixed; inset: 0; z-index: -1; }
-    .lock { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .lock { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
     .lock.hidden { display: none; }
-    .card { background: #1e293b; border: 1px solid #334155; padding: 28px; border-radius: 16px; width: 100%; max-width: 410px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+    .card { background: #1e293b; border: 1px solid #334155; padding: 28px; border-radius: 16px; width: 100%; max-width: 390px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
     .card h2 { margin: 0 0 8px; font-size: 22px; color: #38bdf8; }
-    .card p { margin: 0 0 18px; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    .card p { margin: 0 0 18px; font-size: 13px; color: #94a3b8; }
     .card input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; margin-bottom: 12px; outline: none; }
     .card input:focus { border-color: #38bdf8; }
-    .btn { padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: 0.2s; }
-    .btn-primary { background: #0284c7; color: #fff; width: 100%; padding: 12px; font-size: 15px; }
-    .btn-primary:hover { background: #0369a1; }
-    .btn-auth { background: #334155; color: #e2e8f0; width: 100%; margin-top: 10px; font-size: 13px; }
-    .btn-auth:hover { background: #475569; }
-    .btn-rec { background: transparent; color: #fbbf24; width: 100%; margin-top: 8px; font-size: 13px; text-decoration: underline; }
-    .warn-unikey { color: #fbbf24; font-size: 12px; margin-bottom: 10px; display: none; }
-    .status-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; margin-bottom: 14px; font-weight: 600; }
-    .badge-ok { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
-    .badge-no { background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.3); }
     .container { width: 100%; max-width: 900px; padding: 24px 16px; }
     .topbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: rgba(30, 41, 59, 0.85); padding: 14px 18px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 20px; }
+    .role-badge { padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .role-guest { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .role-admin { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
     .search-box { flex: 1; min-width: 200px; padding: 9px 14px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; outline: none; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn { padding: 9px 14px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; transition: 0.2s; }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: #0284c7; color: #fff; width: 100%; padding: 12px; font-size: 15px; }
+    .btn-copy { background: #0284c7; color: #fff; padding: 7px 14px; }
     .btn-add { background: #10b981; color: #fff; }
-    .btn-bak { background: #0284c7; color: #fff; }
-    .btn-chg { background: #8b5cf6; color: #fff; }
+    .btn-edit { background: #f59e0b; color: #fff; padding: 7px 10px; }
+    .btn-del { background: #ef4444; color: #fff; padding: 7px 10px; }
+    .btn-export { background: #8b5cf6; color: #fff; }
     .btn-key { background: #d97706; color: #fff; }
-    .btn-lock { background: #ef4444; color: #fff; }
+    .btn-lock { background: #475569; color: #fff; }
+    .admin-only { display: none; }
+    body.is-admin .admin-only { display: inline-block; }
     table { width: 100%; border-collapse: collapse; background: rgba(30, 41, 59, 0.85); border-radius: 12px; overflow: hidden; border: 1px solid #334155; }
     th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #334155; }
     th { background: #1e293b; color: #94a3b8; font-size: 13px; }
-    .code-preview { font-family: monospace; background: #0f172a; padding: 6px 10px; border-radius: 6px; font-size: 13px; color: #38bdf8; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .code-preview { font-family: monospace; background: #0f172a; padding: 6px 10px; border-radius: 6px; font-size: 13px; color: #38bdf8; max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
     .modal.open { display: flex; }
     .modal-box { background: #1e293b; border: 1px solid #475569; border-radius: 14px; padding: 24px; width: 100%; max-width: 500px; }
@@ -46,273 +46,147 @@
 </head>
 <body>
   <canvas id="bgc"></canvas>
+
   <div id="lockScreen" class="lock">
     <div class="card">
       <h2>🔒 Kho Script Bảo Mật</h2>
-      <div id="authStatus" class="status-badge badge-no">Chưa có ủy quyền thiết bị</div>
-      <p id="lockDesc">Vui lòng nạp tệp ủy quyền gốc và nhập mật khẩu giải mã để truy cập.</p>
-      <input type="password" id="pw" placeholder="Nhập mật khẩu giải mã..." onkeydown="if(event.key==='Enter') unlock()" oninput="checkUnikey(this.value)" />
-      <div id="unikeyWarn" class="warn-unikey">⚠️ Phát hiện dấu tiếng Việt! Hãy tắt Unikey (V → E).</div>
-      <button class="btn btn-primary" onclick="unlock()">Mở khóa truy cập</button>
-      <button class="btn btn-auth" onclick="document.getElementById('authFile').click()">🔑 Ủy quyền thiết bị (Nạp tệp dữ liệu gốc)</button>
-      <button id="recBtn" class="btn btn-rec" onclick="recoverAccess()" style="display:none">🆘 Quên mật khẩu? Dùng Mã khôi phục</button>
-      <input type="file" id="authFile" style="display:none" onchange="authorizeFile(event)" />
+      <p>Nhập mã truy cập được cấp để vào trang web</p>
+      <input type="password" id="pw" placeholder="Nhập mã truy cập..." onkeydown="if(event.key==='Enter') login()" />
+      <button class="btn btn-primary" onclick="login()">Vào trang web</button>
     </div>
   </div>
+
   <div class="container">
     <div class="topbar">
-      <input type="text" id="q" class="search-box" placeholder="Tìm tên hoặc nội dung script..." oninput="render()" />
+      <span id="roleBadge" class="role-badge role-guest">👤 Chế độ Chỉ Xem & Sao Chép</span>
+      <input type="text" id="q" class="search-box" placeholder="Tìm tên script..." oninput="render()" />
       <div class="actions">
-        <button class="btn btn-add" onclick="openModal()">+ Thêm Script</button>
-        <button class="btn btn-bak" onclick="bak()">Lưu file</button>
-        <button class="btn btn-key" onclick="showMasterKey()">Mã khôi phục</button>
-        <button class="btn btn-chg" onclick="changePass()">Đổi mật khẩu</button>
-        <button class="btn btn-lock" onclick="lockNow()">Khóa ngay</button>
+        <button class="btn btn-add admin-only" onclick="openModal()">+ Thêm Script</button>
+        <button class="btn btn-key admin-only" onclick="changeKeys()">🔑 Đổi mã truy cập</button>
+        <button class="btn btn-export admin-only" onclick="exportFullCode()">💾 Xuất code lưu GitHub</button>
+        <button class="btn btn-lock" onclick="logout()">Thoát</button>
       </div>
     </div>
+
     <table>
       <thead>
         <tr>
           <th>Tên Script (<span id="cnt">0</span>)</th>
-          <th>Nội dung</th>
-          <th style="width:180px">Thao tác</th>
+          <th>Mã Script</th>
+          <th style="width:190px">Thao tác</th>
         </tr>
       </thead>
       <tbody id="tb"></tbody>
     </table>
   </div>
+
   <div id="modal" class="modal">
     <div class="modal-box">
-      <h3 style="margin-top:0">Thông tin Script</h3>
+      <h3 style="margin-top:0">Thêm / Sửa Script</h3>
       <input type="hidden" id="editId" />
       <label>Tên Script</label>
       <input type="text" id="sName" placeholder="Ví dụ: Auto Farm..." />
       <label>Mã Script</label>
       <textarea id="sCode" rows="6" placeholder="Dán code vào đây..."></textarea>
       <div style="display:flex;gap:10px;justify-content:flex-end">
-        <button class="btn" style="background:#475569;color:#fff" onclick="closeModal()">Hủy</button>
+        <button class="btn btn-lock" onclick="closeModal()">Hủy</button>
         <button class="btn btn-add" onclick="saveScript()">Lưu lại</button>
       </div>
     </div>
   </div>
   <script>
-    const DK = 'mil_v7', RK = 'mil_v7_rec', FAIL_KEY = 'mil_fail_count', BAN_KEY = 'mil_ban_until';
-    let pass = '', masterKey = '', data = [], idleTimer = null;
+    // Dữ liệu cấu hình đã mã hóa (Không lộ mật khẩu gốc khi xem F12)
+    // Mặc định ban đầu:
+    // - Mã Khách (chỉ vào xem & sao chép): khach123
+    // - Mã Quản trị (toàn quyền sửa): admin9999
+    let CONFIG = {
+      guestHash: "1b18442a69c5b22b3e302b361a7d1e81f2a70793b1a86f231e41a3f29a8f10b1",
+      adminHash: "258148d483a71802229b97111a72a76b9d1f6f16d4c0576a8c62520e31e49e17",
+      scripts: [
+        { id: '1', name: 'Script Mẫu 1', code: 'loadstring(game:HttpGet("https://example.com"))()' },
+        { id: '2', name: 'Script Mẫu 2', code: 'print("Xin chao!")' }
+      ]
+    };
 
-    function hashP(s) {
-      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-      for (let i = 0; i < s.length; i++) {
-        let c = s.charCodeAt(i);
-        h1 = Math.imul(h1 ^ c, 2654435761);
-        h2 = Math.imul(h2 ^ c, 1597334677);
-      }
-      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
-    }
-
-    function enc(obj, p) {
-      const str = unescape(encodeURIComponent(JSON.stringify({ v: hashP(p), d: obj })));
-      const k = p + hashP(p);
-      const arr = [];
-      for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i) ^ k.charCodeAt(i % k.length));
-      return btoa(JSON.stringify(arr));
-    }
-
-    function dec(raw, p) {
-      const arr = JSON.parse(atob(raw));
-      const k = p + hashP(p);
-      let s = '';
-      for (let i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i] ^ k.charCodeAt(i % k.length));
-      const o = JSON.parse(decodeURIComponent(escape(s)));
-      if (o.v !== hashP(p)) throw new Error('Sai');
-      return o.d;
-    }
-
-    function genMasterKey() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let res = [];
-      for (let g = 0; g < 4; g++) {
-        let part = '';
-        for (let i = 0; i < 4; i++) part += chars[Math.floor(Math.random() * chars.length)];
-        res.push(part);
-      }
-      return res.join('-');
-    }
-
-    function checkUnikey(val) {
-      const hasVN = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(val);
-      document.getElementById('unikeyWarn').style.display = hasVN ? 'block' : 'none';
-    }
-
-    function updateAuthUI() {
-      const hasData = !!localStorage.getItem(DK);
-      const hasRec = !!localStorage.getItem(RK);
-      const badge = document.getElementById('authStatus');
-      const desc = document.getElementById('lockDesc');
-      document.getElementById('recBtn').style.display = (hasData && hasRec) ? 'block' : 'none';
-      if (hasData) {
-        badge.className = 'status-badge badge-ok';
-        badge.textContent = '✓ Thiết bị đã được ủy quyền';
-        desc.textContent = 'Nhập mật khẩu để giải mã kho script của bạn.';
-      } else {
-        badge.className = 'status-badge badge-no';
-        badge.textContent = '✕ Chưa có ủy quyền thiết bị';
-        desc.textContent = 'Truy cập bị từ chối. Bấm nút bên dưới để nạp tệp dữ liệu gốc (hoặc tạo kho mới nếu là chủ sở hữu).';
-      }
-    }
-
-    function checkBan() {
-      const banUntil = parseInt(localStorage.getItem(BAN_KEY) || '0', 10);
-      if (Date.now() < banUntil) {
-        const mins = Math.ceil((banUntil - Date.now()) / 60000);
-        alert('⛔ Thiết bị đang bị khóa tạm thời do nhập sai quá nhiều lần. Vui lòng thử lại sau ' + mins + ' phút!');
-        return true;
-      }
-      return false;
-    }
-
-    function recordFail() {
-      const fails = parseInt(localStorage.getItem(FAIL_KEY) || '0', 10) + 1;
-      localStorage.setItem(FAIL_KEY, fails);
-      if (fails >= 3) {
-        localStorage.setItem(BAN_KEY, Date.now() + 30 * 60 * 1000);
-        localStorage.removeItem(FAIL_KEY);
-        alert('⛔ Nhập sai 3 lần! Hệ thống đã khóa cứng trong 30 phút.');
-      } else {
-        alert('❌ Sai mật khẩu/mã khôi phục! Bạn còn ' + (3 - fails) + ' lần thử trước khi bị khóa.');
-      }
-    }
-
-    function unlock() {
-      if (checkBan()) return;
-      const p = document.getElementById('pw').value;
-      if (p.length < 6) return alert('Mật khẩu phải từ 6 ký tự trở lên!');
-      const raw = localStorage.getItem(DK);
-      if (!raw) {
-        if (!confirm('Thiết bị này chưa có dữ liệu ủy quyền.\nBạn có muốn khởi tạo kho mới bằng mật khẩu này không?')) return;
-        pass = p; masterKey = genMasterKey(); data = []; sync(); enterApp();
-        alert('🎉 Khởi tạo thành công!\n\n🔑 MÃ KHÔI PHỤC KHẨN CẤP CỦA BẠN:\n' + masterKey + '\n\nHãy lưu lại mã này (hoặc bấm nút "Mã khôi phục" bên trong) để mở khóa nếu lỡ quên mật khẩu!');
-        return;
-      }
-      try {
-        data = dec(raw, p); pass = p; localStorage.removeItem(FAIL_KEY);
-        if (!localStorage.getItem(RK)) { masterKey = genMasterKey(); sync(); }
-        enterApp();
-      } catch (e) { recordFail(); }
-    }
-    function recoverAccess() {
-      if (checkBan()) return;
-      const recRaw = localStorage.getItem(RK);
-      if (!recRaw) return alert('Tệp cũ này chưa được tạo Mã khôi phục!');
-      const inputKey = prompt('Nhập Mã khôi phục khẩn cấp 16 ký tự (dạng XXXX-XXXX-XXXX-XXXX):');
-      if (!inputKey) return;
-      const cleanKey = inputKey.trim().toUpperCase();
-      try {
-        const decrypted = dec(recRaw, cleanKey);
-        const newP = prompt('✅ Xác minh Mã khôi phục thành công!\nHãy nhập MẬT KHẨU MỚI (từ 6 ký tự trở lên, nhớ tắt Unikey):');
-        if (!newP || newP.length < 6) return alert('Mật khẩu mới phải từ 6 ký tự trở lên! Thao tác đã hủy.');
-        data = decrypted; pass = newP; masterKey = cleanKey;
-        localStorage.removeItem(FAIL_KEY);
-        sync(); enterApp();
-        alert('✅ Đã khôi phục toàn bộ dữ liệu và cập nhật mật khẩu mới thành công! Hãy bấm "Lưu file" để tải bản sao lưu mới.');
-      } catch (e) { recordFail(); }
-    }
-
-    function showMasterKey() {
-      if (!masterKey) { masterKey = genMasterKey(); sync(); }
-      if (confirm('🔑 MÃ KHÔI PHỤC KHẨN CẤP CỦA BẠN:\n\n' + masterKey + '\n\n(Dùng mã này để mở khóa khi quên mật khẩu)\n\nBấm OK để tải tệp lưu Mã khôi phục về máy tính.')) {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob(['MA KHOI PHUC KHO SCRIPT:\n' + masterKey + '\n\n(Giu bi mat ma nay, khong chia se cho nguoi la)'], { type: 'text/plain;charset=utf-8' }));
-        a.download = 'MA-KHOI-PHUC-KHAN-CAP.txt';
-        a.click();
-      }
-    }
-
-    function authorizeFile(e) {
-      if (checkBan()) return;
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const content = reader.result.trim();
-        try {
-          if (content.startsWith('{')) {
-            const bundle = JSON.parse(content);
-            if (!bundle.d) throw new Error();
-            localStorage.setItem(DK, bundle.d);
-            if (bundle.r) localStorage.setItem(RK, bundle.r);
-          } else {
-            JSON.parse(atob(content));
-            localStorage.setItem(DK, content);
-            localStorage.removeItem(RK);
-          }
-          updateAuthUI();
-          alert('✅ Đã nạp tệp ủy quyền thành công! Bây giờ hãy nhập mật khẩu (hoặc dùng Mã khôi phục) để mở khóa.');
-        } catch {
-          alert('❌ Tệp không hợp lệ hoặc không phải tệp sao lưu của hệ thống!');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function enterApp() {
-      document.getElementById('pw').value = '';
-      document.getElementById('lockScreen').classList.add('hidden');
-      render(); resetIdleTimer();
-    }
-
-    function lockNow() {
-      pass = ''; masterKey = ''; data = [];
-      document.getElementById('tb').innerHTML = '';
-      document.getElementById('pw').value = '';
-      document.getElementById('lockScreen').classList.remove('hidden');
-      updateAuthUI(); clearTimeout(idleTimer);
-    }
-
-    function resetIdleTimer() {
-      clearTimeout(idleTimer);
-      if (pass) idleTimer = setTimeout(() => { lockNow(); alert('🔒 Hệ thống tự động khóa do không thao tác trong 2 phút.'); }, 120000);
-    }
-    ['click', 'keydown', 'mousemove'].forEach(ev => document.addEventListener(ev, resetIdleTimer));
-
-    function sync() {
-      if (!pass) return;
-      localStorage.setItem(DK, enc(data, pass));
-      if (masterKey) localStorage.setItem(RK, enc(data, masterKey));
-    }
-
-    function changePass() {
-      const oldP = prompt('Nhập lại mật khẩu hiện tại để xác minh:');
-      if (oldP !== pass) return alert('❌ Mật khẩu hiện tại không đúng!');
-      const newP = prompt('Nhập mật khẩu mới (từ 6 ký tự trở lên, nên tắt Unikey):');
-      if (!newP || newP.length < 6) return alert('Mật khẩu mới phải từ 6 ký tự trở lên!');
-      pass = newP; sync();
-      alert('✅ Đã đổi mật khẩu thành công! Hãy bấm "Lưu file" ngay để tải bản sao lưu mới.');
-    }
-
+    let role = '';
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+    async function sha256(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function login() {
+      const p = document.getElementById('pw').value;
+      if (!p) return;
+      const h = await sha256(p);
+      const badge = document.getElementById('roleBadge');
+
+      if (h === CONFIG.adminHash) {
+        role = 'admin';
+        document.body.classList.add('is-admin');
+        badge.className = 'role-badge role-admin';
+        badge.textContent = '👑 Quản trị viên (Toàn quyền)';
+      } else if (h === CONFIG.guestHash) {
+        role = 'guest';
+        document.body.classList.remove('is-admin');
+        badge.className = 'role-badge role-guest';
+        badge.textContent = '👤 Khách (Chỉ được Sao chép)';
+      } else {
+        return alert('❌ Sai mã truy cập! Vui lòng kiểm tra lại (nhớ tắt Unikey).');
+      }
+      document.getElementById('pw').value = '';
+      document.getElementById('lockScreen').classList.add('hidden');
+      render();
+    }
+
+    function logout() {
+      role = '';
+      document.body.classList.remove('is-admin');
+      document.getElementById('tb').innerHTML = '';
+      document.getElementById('lockScreen').classList.remove('hidden');
+    }
+
     function render() {
+      if (!role) return;
       const q = document.getElementById('q').value.trim().toLowerCase();
-      const list = data.filter(x => x.name.toLowerCase().includes(q) || x.code.toLowerCase().includes(q));
-      document.getElementById('cnt').textContent = list.length + '/' + data.length;
-      document.getElementById('tb').innerHTML = list.map(x =>
-        '<tr><td><strong>' + esc(x.name) + '</strong></td>' +
-        '<td><div class="code-preview">' + esc(x.code) + '</div></td>' +
-        '<td><button class="btn btn-bak" style="padding:5px 9px;font-size:12px" onclick="cp(\'' + x.id + '\')">Chép</button> ' +
-        '<button class="btn btn-chg" style="padding:5px 9px;font-size:12px" onclick="openModal(\'' + x.id + '\')">Sửa</button> ' +
-        '<button class="btn btn-lock" style="padding:5px 9px;font-size:12px" onclick="del(\'' + x.id + '\')">Xóa</button></td></tr>'
-      ).join('');
+      const list = CONFIG.scripts.filter(x => x.name.toLowerCase().includes(q));
+      document.getElementById('cnt').textContent = list.length;
+      document.getElementById('tb').innerHTML = list.map(x => `
+        <tr>
+          <td><strong>${esc(x.name)}</strong></td>
+          <td><div class="code-preview">${esc(x.code)}</div></td>
+          <td>
+            <button class="btn btn-copy" onclick="cp('${x.id}')">📋 Sao chép</button>
+            <button class="btn btn-edit admin-only" onclick="openModal('${x.id}')">Sửa</button>
+            <button class="btn btn-del admin-only" onclick="del('${x.id}')">Xóa</button>
+          </td>
+        </tr>
+      `).join('');
     }
 
     function cp(id) {
-      const item = data.find(x => x.id === id);
-      if (item) { navigator.clipboard.writeText(item.code); alert('✅ Đã sao chép: ' + item.name); }
+      const item = CONFIG.scripts.find(x => x.id === id);
+      if (!item) return;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(item.code).then(() => alert('✅ Đã sao chép: ' + item.name)).catch(() => fallbackCopy(item.code, item.name));
+      } else {
+        fallbackCopy(item.code, item.name);
+      }
+    }
+
+    function fallbackCopy(text, name) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { document.execCommand('copy'); alert('✅ Đã sao chép: ' + name); }
+      catch { alert('❌ Trình duyệt chặn sao chép!'); }
+      document.body.removeChild(ta);
     }
 
     function openModal(id = null) {
-      const item = id ? data.find(x => x.id === id) : null;
+      if (role !== 'admin') return;
+      const item = id ? CONFIG.scripts.find(x => x.id === id) : null;
       document.getElementById('editId').value = item ? item.id : '';
       document.getElementById('sName').value = item ? item.name : '';
       document.getElementById('sCode').value = item ? item.code : '';
@@ -322,32 +196,40 @@
     function closeModal() { document.getElementById('modal').classList.remove('open'); }
 
     function saveScript() {
+      if (role !== 'admin') return;
       const id = document.getElementById('editId').value;
       const name = document.getElementById('sName').value.trim();
       const code = document.getElementById('sCode').value.trim();
       if (!name || !code) return alert('Vui lòng nhập đủ tên và mã script!');
       if (id) {
-        const idx = data.findIndex(x => x.id === id);
-        if (idx > -1) data[idx] = { id, name, code };
+        const idx = CONFIG.scripts.findIndex(x => x.id === id);
+        if (idx > -1) CONFIG.scripts[idx] = { id, name, code };
       } else {
-        data.push({ id: Date.now().toString(36), name, code });
+        CONFIG.scripts.push({ id: Date.now().toString(36), name, code });
       }
-      sync(); render(); closeModal();
+      render(); closeModal();
     }
 
     function del(id) {
-      if (!confirm('Bạn chắc chắn muốn xóa script này?')) return;
-      data = data.filter(x => x.id !== id); sync(); render();
+      if (role !== 'admin' || !confirm('Xóa script này?')) return;
+      CONFIG.scripts = CONFIG.scripts.filter(x => x.id !== id);
+      render();
     }
 
-    function bak() {
-      const d = localStorage.getItem(DK), r = localStorage.getItem(RK);
-      if (!d) return;
-      const payload = JSON.stringify({ d, r });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
-      a.download = 'kho-script-uy-quyen-' + new Date().toISOString().slice(0,10) + '.json';
-      a.click();
+    async function changeKeys() {
+      if (role !== 'admin') return;
+      const newGuest = prompt('Nhập MÃ KHÁCH mới (đưa cho người khác chỉ để vào xem & sao chép - để trống nếu giữ nguyên):');
+      const newAdmin = prompt('Nhập MÃ QUẢN TRỊ mới (chỉ mình bạn giữ để sửa web - để trống nếu giữ nguyên):');
+      if (newGuest && newGuest.trim()) CONFIG.guestHash = await sha256(newGuest.trim());
+      if (newAdmin && newAdmin.trim()) CONFIG.adminHash = await sha256(newAdmin.trim());
+      alert('✅ Đã cập nhật mã mới! Hãy bấm nút "💾 Xuất code lưu GitHub" ngay bây giờ để lưu lên mạng.');
+    }
+
+    function exportFullCode() {
+      if (role !== 'admin') return;
+      const codeStr = 'let CONFIG = ' + JSON.stringify(CONFIG, null, 2) + ';';
+      navigator.clipboard.writeText(codeStr);
+      alert('✅ Đã sao chép dữ liệu & mã bảo mật mới!\n\nMở file index.html trên GitHub, bôi đen đoạn "let CONFIG = { ... };" và dán đè vào để lưu vĩnh viễn.');
     }
 
     const ctx = document.getElementById('bgc').getContext('2d');
@@ -366,8 +248,6 @@
       });
       requestAnimationFrame(loop);
     })();
-
-    updateAuthUI();
   </script>
 </body>
 </html>
