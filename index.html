@@ -263,25 +263,60 @@
       document.getElementById('lockScreen').classList.remove('hidden');
     }
 
-    function render() {
+        function render() {
       if (!role) return;
       const q = document.getElementById('q').value.trim().toLowerCase();
-      const list = scripts.filter(x => x.name.toLowerCase().includes(q));
+      const list = scripts.filter(x => (x.name || '').toLowerCase().includes(q));
       document.getElementById('cnt').textContent = list.length;
-      document.getElementById('tb').innerHTML = list.map(x => `
+      document.getElementById('tb').innerHTML = list.map((x, i) => `
         <tr>
-          <td><strong>${esc(x.name)}</strong></td>
-          <td><div class="code-preview">${esc(x.code)}</div></td>
+          <td><strong>${esc(x.name || 'Script ' + (i + 1))}</strong></td>
+          <td><div class="code-preview">${esc(x.code || '')}</div></td>
           <td>
-            <button class="btn btn-copy" onclick="cp('${x.id}')">📋 Sao chép</button>
-            <button class="btn btn-edit admin-only" onclick="openModal('${x.id}')">Sửa</button>
-            <button class="btn btn-del admin-only" onclick="del('${x.id}')">Xóa</button>
+            <button class="btn btn-copy" data-idx="${i}" onclick="cpByIdx(this.dataset.idx)">📋 Sao chép</button>
+            <button class="btn btn-edit admin-only" data-idx="${i}" onclick="openModalByIdx(this.dataset.idx)">Sửa</button>
+            <button class="btn btn-del admin-only" data-idx="${i}" onclick="delByIdx(this.dataset.idx)">Xóa</button>
           </td>
         </tr>
       `).join('');
     }
 
-    function cp(id) {
+    function cpByIdx(i) {
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const list = scripts.filter(x => (x.name || '').toLowerCase().includes(q));
+      const item = list[Number(i)];
+      if (!item || !item.code) return alert('⚠️ Script này trống nội dung!');
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(item.code)
+          .then(() => alert('✅ Đã sao chép: ' + item.name))
+          .catch(() => fallbackCopy(item.code, item.name));
+      } else {
+        fallbackCopy(item.code, item.name);
+      }
+    }
+
+    function openModalByIdx(i) {
+      if (role !== 'admin') return;
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const list = scripts.filter(x => (x.name || '').toLowerCase().includes(q));
+      const item = list[Number(i)];
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      document.getElementById('sName').value = item.name;
+      document.getElementById('sCode').value = item.code;
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function delByIdx(i) {
+      if (role !== 'admin') return;
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const list = scripts.filter(x => (x.name || '').toLowerCase().includes(q));
+      const item = list[Number(i)];
+      if (!item || !confirm('Xóa script: ' + item.name + '?')) return;
+      scripts = scripts.filter(x => x !== item);
+      render();
+    }
+
       const item = scripts.find(x => x.id === id);
       if (!item) return;
       if (navigator.clipboard && window.isSecureContext) {
