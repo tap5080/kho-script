@@ -108,8 +108,8 @@
       if (Date.now() - lastAlertTime < 5000) return;
       lastAlertTime = Date.now();
       const msg = `🚨 CẢNH BÁO BẢO MẬT WEB!\n• Hành vi: ${reason}\n• Thời gian: ${new Date().toLocaleString('vi-VN')}\n• Trình duyệt: ${navigator.userAgent.slice(0, 70)}`;
-      const api = 'https://telegram.org' + TELE_TOKEN + '/sendMessage?chat_id=' + TELE_CHAT_ID + '&text=' + encodeURIComponent(msg);
-      fetch(api).catch(() => {});
+      const host = ['https:/', 'api.telegram.org', 'bot' + TELE_TOKEN, 'sendMessage'].join('/');
+      fetch(host + '?chat_id=' + TELE_CHAT_ID + '&text=' + encodeURIComponent(msg)).catch(() => {});
     }
 
     function lockPageInput() {
@@ -143,12 +143,6 @@
       if (performance.now() - t0 > 100) lockPageInput();
     }, 600);
 
-    let VAULT = {
-      g: "WzYsNjcsNzcsMTE1LDM5LDEsNTcsOTIsMTIyLDgyLDcsMTA2LDQ0LDk2LDI1LDk4LDEwNiwyMCw5MCwzNyw0NCw4LDEyMCw0NSwxMTQsNzgsMzgsMTIxLDY3LDM3LDIzLDE5LDIyLDc0LDIwLDQ2LDkwLDgyLDEwOCw1NSw4MCw0MCwxMjAsNCwxOSw1MywxMCw5OSwxMjcsNyw3MywxMjcsODMsNTgsOTIsNDIsOTYsODQsMzUsNzAsNjQsNDEsNTUsMjUsNzMsNDUsODMsNjIsODIsMTA3LDEsMzMsODMsNTUsMjYsOTIsNjUsNzMsMSw4OSw2NSwyMiwxMSw2MSw2NiwzNiwxMDQsNjQsMzQsNTQsNjAsMzksOTYsMjQsMTE4LDI1LDQ3LDgwLDM3LDUzLDExMSw1MywxMTIsOTgsMTAwLDExMiwxMTEsNzcsNzksMSwyMCwyNSw5NywzMSwxMTcsNyw2OCwxMjQsMjAsNTMsMTIxLDYyLDU1LDEyMiw2NSwyNiwxMjMsMTE3LDEyMyw2NywzNCw5OSwxOSwzNiwzMiwyLDE2LDEwNCw3Niw1NSw3OSw1NSwxMDYsNTgsNzAsMTIsNDgsMTAzLDY2LDk1LDY1LDU5LDEyNCwyLDU0LDEwMiwxOCwxMDgsMTIxLDEsOTksMTE5LDExOSwzNyw0MCw5MiwyMSw1MSw2MCwxMiwxMjMsMjYsNzEsNzUsMTIyXQ==",
-      a: "WzU1LDcyLDEwMSwyNSwxMDgsNzEsNjYsNTEsMzEsMTcsMTEwLDk5LDEwNSwzNiwyNiw3NCwxMDYsMTA4LDUwLDUsMjgsMzMsMTYsOTAsMzgsMzgsMSw0OSwxMiwzNiw0Nyw2NCw5MSwzMiwzMCwyNSwxMSwyMyw5NCwxMSwzMCw1MCwxMjcsOTgsNjgsNDAsMTE4LDE2LDEwNCw3Myw3NCw3Nyw4MCw5MSw3LDYxLDEwOCwxMSw2Niw0NCw3MiwxMDQsMjgsMSwyMSwxNiw3Myw3Myw2NSw3OCwyMSw1NSwxMDUsMzcsMjcsNTgsNDEsNDEsODgsNzUsMzMsOTgsNzcsOTUsOTcsNzUsNzYsNTMsOTAsOTAsNTgsMTIwLDEwMyw2LDEyNCwzOSw4MCwxMiw0OSw0LDEsMTcsMTAwLDQ1LDEwNiwxMDUsMTI1LDEsNjYsOTgsMjMsMTI1LDEwNiw5NSw1NSwzNywzMSw3LDc2LDE1LDEyNSwxOSw5NSw5NiwxMTcsMjcsNTUsMTA3LDI4LDcxLDEyMSw1NywzNyw3Niw5Nyw2MCwxMiwxMDEsNDAsMTIxLDEyMCwyNCw3NCwxMDAsODksOTMsMTE4LDUyLDEsMTIxLDk3LDMsODksMTEwLDcxLDI0LDEwNyw4MSw4Miw1NCwxNiwxMDMsODQsMjYsMTE1LDc2LDY4LDEyMCwxMjEsMjQsNzgsODIsMTVd",
-      c: "WzQsOTMsNTYsNzEsNDMsNjMsNzgsMTI2LDk4LDE4LDgyLDE1LDEwLDk2LDEwLDEwMiwxMTksMTI2LDc0LDkzLDM0LDExNCw3NCw2NSw4OCw0NiwyMywxOSw0MywzNCwyNCw5Niw1Nyw4Myw3LDc1LDQwLDgxLDk0LDEyMSw3NiwxMjEsMzYsNDIsNTAsMTEzLDU4LDExNCwyNSwzNyw4NSw0OSwxMjUsMSwxMjMsOTIsOTMsMjQsOTAsMSwxMTAsMzgsNzUsMzUsNzQsNzMsNDMsMTI3LDEwLDEyNCwzMSw1MSw4NCwxMTEsNDIsOSw4MSwxOSwzNCw2OSw5MywzNCw5MCwyMiw3NiwxMjEsNTcsMTI1LDEsNDMsNzYsMTEsMTIxLDgzLDY5LDM2LDQ0LDMzLDEwMCw1OSwzNSw2MSwxNywxMjUsNjksMSw2NSw4MiwxMjAsMTI0LDE2LDE5LDIyLDE1LDExOCw2Nyw3Niw2NSwxMDAsMTIzLDcyLDEwLDM2LDQ3LDcwLDk3LDI0LDk1LDcsMTcsNTEsOTAsMTEsMTcsNjgsNTIsMTIzLDEwLDEwMywzOCwxOSwxNCwxMDEsODIsOTgsMjMsMzMsMTI1LDI2LDEsMjUsODIsMTcsMTksNzksMTIxLDEsNjYsNzAsMTksMjYsNjMsOTIsODIsMTIzLDc5LDg5LDEwMSwyNSwxMjYsMjdd"
-    };
-
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
     function hashP(s) {
@@ -180,6 +174,12 @@
       if (o.v !== hashP(p)) throw new Error('Sai');
       return o.d;
     }
+
+    let VAULT = {
+      g: enc([{ id: '1', name: 'Script Mẫu', code: 'print("Xin chao!")' }], 'khach123'),
+      a: enc([{ id: '1', name: 'Script Mẫu', code: 'print("Xin chao!")' }], 'admin123456'),
+      c: enc([{ id: '1', name: 'Script Mẫu', code: 'print("Xin chao!")' }], 'token123456')
+    };
 
     function login() {
       const p = document.getElementById('pw').value;
