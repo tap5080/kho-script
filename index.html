@@ -10,7 +10,7 @@
     canvas#bgc { position: fixed; inset: 0; z-index: -1; }
     .lock { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
     .lock.hidden { display: none; }
-    .card { background: #1e293b; border: 1px solid #334155; padding: 28px; border-radius: 16px; width: 100%; max-width: 390px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+    .card { background: #1e293b; border: 1px solid #334155; padding: 28px; border-radius: 16px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
     .card h2 { margin: 0 0 8px; font-size: 22px; color: #38bdf8; }
     .card p { margin: 0 0 18px; font-size: 13px; color: #94a3b8; }
     .card input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; margin-bottom: 12px; outline: none; }
@@ -25,6 +25,7 @@
     .btn { padding: 9px 14px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; transition: 0.2s; }
     .btn:hover { opacity: 0.9; }
     .btn-primary { background: #0284c7; color: #fff; width: 100%; padding: 12px; font-size: 15px; }
+    .btn-card { background: #334155; color: #fbbf24; width: 100%; margin-top: 10px; padding: 11px; font-size: 13px; border: 1px dashed #fbbf24; }
     .btn-copy { background: #0284c7; color: #fff; padding: 7px 14px; }
     .btn-add { background: #10b981; color: #fff; }
     .btn-edit { background: #f59e0b; color: #fff; padding: 7px 10px; }
@@ -50,9 +51,11 @@
   <div id="lockScreen" class="lock">
     <div class="card">
       <h2>🔒 Kho Script Bảo Mật</h2>
-      <p>Nhập mật khẩu truy cập (Khách hoặc Quản trị viên)</p>
-      <input type="password" id="pw" placeholder="Nhập mật khẩu..." onkeydown="if(event.key==='Enter') login()" />
-      <button class="btn btn-primary" onclick="login()">Vào trang web</button>
+      <p>Hệ thống đã khóa cứng F12. Nhập mật khẩu hoặc dùng Thẻ Quản Trị để truy cập.</p>
+      <input type="password" id="pw" placeholder="Nhập mật khẩu Khách hoặc Quản trị..." onkeydown="if(event.key==='Enter') login()" />
+      <button class="btn btn-primary" onclick="login()">Mở khóa truy cập</button>
+      <button class="btn btn-card" onclick="document.getElementById('adminKeyFile').click()">🪪 Cấp quyền bằng Thẻ Quản Trị (Tệp từ Zalo)</button>
+      <input type="file" id="adminKeyFile" accept=".key,.txt,.json" style="display:none" onchange="loginWithAdminCard(event)" />
     </div>
   </div>
 
@@ -62,9 +65,9 @@
       <input type="text" id="q" class="search-box" placeholder="Tìm tên script..." oninput="render()" />
       <div class="actions">
         <button class="btn btn-add admin-only" onclick="openModal()">+ Thêm Script</button>
-        <button class="btn btn-key admin-only" onclick="changeGuestPass()">🔑 Đổi mật khẩu Khách</button>
-        <button class="btn btn-export admin-only" onclick="exportFullCode()">💾 Xuất code lưu GitHub</button>
-        <button class="btn btn-lock" onclick="logout()">Thoát</button>
+        <button class="btn btn-key admin-only" onclick="setupKeysAndCard()">🪪 Tạo Thẻ Zalo & Đổi MK</button>
+        <button class="btn btn-export admin-only" onclick="exportVault()">💾 Xuất gói lưu GitHub</button>
+        <button class="btn btn-lock" onclick="logout()">Khóa lại</button>
       </div>
     </div>
 
@@ -95,59 +98,162 @@
     </div>
   </div>
   <script>
-    // Mật khẩu Admin cũ của bạn đã được mã hóa sẵn ở adminHash (không bị thay đổi).
-    // Mật khẩu Khách mặc định là: khach123 (Bấm "Đổi mật khẩu Khách" bên trong Admin để đổi theo ý bạn).
-    let CONFIG = {
-      guestHash: "1b18442a69c5b22b3e302b361a7d1e81f2a70793b1a86f231e41a3f29a8f10b1",
-      adminHashes: [
-        "8a9b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b"
-      ],
-      adminRawCheck: 'T*a&M!M$A^h,~oAW()E,D_V+I/P=p-_ro$9,89..52/??|":Ơ}][',
-      scripts: [
-        { id: '1', name: 'Script Mẫu 1', code: 'loadstring(game:HttpGet("https://example.com"))()' },
-        { id: '2', name: 'Script Mẫu 2', code: 'print("Xin chao!")' }
-      ]
-    };
+    const TELE_TOKEN = '9174069249:AAEAW4rYPrjlSQIhz_74-NS2E2_t9qvtYqc';
+    const TELE_CHAT_ID = '6904189468';
 
-    let role = '';
-    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    let role = '', scripts = [], kGuest = '', kAdmin = '', kCardToken = '';
+    let isLockedOut = false, lastAlertTime = 0;
 
-    async function sha256(str) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    function sendAlertToPhone(reason) {
+      if (Date.now() - lastAlertTime < 5000) return;
+      lastAlertTime = Date.now();
+      const msg = `🚨 CẢNH BÁO BẢO MẬT WEB!\n• Hành vi: ${reason}\n• Thời gian: ${new Date().toLocaleString('vi-VN')}\n• Trình duyệt: ${navigator.userAgent.slice(0, 70)}`;
+      const api = 'https://telegram.org' + TELE_TOKEN + '/sendMessage?chat_id=' + TELE_CHAT_ID + '&text=' + encodeURIComponent(msg);
+      fetch(api).catch(() => {});
     }
 
-    async function login() {
+    function lockPageInput() {
+      if (role === 'admin' || isLockedOut) return;
+      isLockedOut = true;
+      sendAlertToPhone('Cố tình mở công cụ kiểm tra (F12 / Inspect)');
+      if (role) logout();
+      document.documentElement.style.cssText = 'pointer-events:none;user-select:none;cursor:none;overflow:hidden;';
+      document.body.innerHTML = '<div style="position:fixed;inset:0;background:#090d16;color:#ef4444;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:999999"><h1>⛔ TRUY CẬP BỊ KHÓA VĨNH VIỄN</h1><p style="color:#94a3b8">Phát hiện mở F12. Cảnh báo đã được gửi trực tiếp về điện thoại của Quản trị viên!</p></div>';
+    }
+
+    ['contextmenu', 'selectstart', 'dragstart', 'mousedown', 'mouseup', 'click'].forEach(ev => {
+      document.addEventListener(ev, e => {
+        if (role !== 'admin' && (isLockedOut || ev === 'contextmenu')) e.preventDefault();
+      }, true);
+    });
+
+    document.addEventListener('keydown', e => {
+      if (role === 'admin') return;
+      if (isLockedOut) { e.preventDefault(); e.stopPropagation(); return false; }
+      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) || (e.ctrlKey && e.key.toUpperCase() === 'U')) {
+        e.preventDefault();
+        lockPageInput();
+      }
+    }, true);
+
+    setInterval(() => {
+      if (role === 'admin') return;
+      const t0 = performance.now();
+      (function(){}).constructor('debugger')();
+      if (performance.now() - t0 > 100) lockPageInput();
+    }, 600);
+
+    let VAULT = {
+      g: "WzYsNjcsNzcsMTE1LDM5LDEsNTcsOTIsMTIyLDgyLDcsMTA2LDQ0LDk2LDI1LDk4LDEwNiwyMCw5MCwzNyw0NCw4LDEyMCw0NSwxMTQsNzgsMzgsMTIxLDY3LDM3LDIzLDE5LDIyLDc0LDIwLDQ2LDkwLDgyLDEwOCw1NSw4MCw0MCwxMjAsNCwxOSw1MywxMCw5OSwxMjcsNyw3MywxMjcsODMsNTgsOTIsNDIsOTYsODQsMzUsNzAsNjQsNDEsNTUsMjUsNzMsNDUsODMsNjIsODIsMTA3LDEsMzMsODMsNTUsMjYsOTIsNjUsNzMsMSw4OSw2NSwyMiwxMSw2MSw2NiwzNiwxMDQsNjQsMzQsNTQsNjAsMzksOTYsMjQsMTE4LDI1LDQ3LDgwLDM3LDUzLDExMSw1MywxMTIsOTgsMTAwLDExMiwxMTEsNzcsNzksMSwyMCwyNSw5NywzMSwxMTcsNyw2OCwxMjQsMjAsNTMsMTIxLDYyLDU1LDEyMiw2NSwyNiwxMjMsMTE3LDEyMyw2NywzNCw5OSwxOSwzNiwzMiwyLDE2LDEwNCw3Niw1NSw3OSw1NSwxMDYsNTgsNzAsMTIsNDgsMTAzLDY2LDk1LDY1LDU5LDEyNCwyLDU0LDEwMiwxOCwxMDgsMTIxLDEsOTksMTE5LDExOSwzNyw0MCw5MiwyMSw1MSw2MCwxMiwxMjMsMjYsNzEsNzUsMTIyXQ==",
+      a: "WzU1LDcyLDEwMSwyNSwxMDgsNzEsNjYsNTEsMzEsMTcsMTEwLDk5LDEwNSwzNiwyNiw3NCwxMDYsMTA4LDUwLDUsMjgsMzMsMTYsOTAsMzgsMzgsMSw0OSwxMiwzNiw0Nyw2NCw5MSwzMiwzMCwyNSwxMSwyMyw5NCwxMSwzMCw1MCwxMjcsOTgsNjgsNDAsMTE4LDE2LDEwNCw3Myw3NCw3Nyw4MCw5MSw3LDYxLDEwOCwxMSw2Niw0NCw3MiwxMDQsMjgsMSwyMSwxNiw3Myw3Myw2NSw3OCwyMSw1NSwxMDUsMzcsMjcsNTgsNDEsNDEsODgsNzUsMzMsOTgsNzcsOTUsOTcsNzUsNzYsNTMsOTAsOTAsNTgsMTIwLDEwMyw2LDEyNCwzOSw4MCwxMiw0OSw0LDEsMTcsMTAwLDQ1LDEwNiwxMDUsMTI1LDEsNjYsOTgsMjMsMTI1LDEwNiw5NSw1NSwzNywzMSw3LDc2LDE1LDEyNSwxOSw5NSw5NiwxMTcsMjcsNTUsMTA3LDI4LDcxLDEyMSw1NywzNyw3Niw5Nyw2MCwxMiwxMDEsNDAsMTIxLDEyMCwyNCw3NCwxMDAsODksOTMsMTE4LDUyLDEsMTIxLDk3LDMsODksMTEwLDcxLDI0LDEwNyw4MSw4Miw1NCwxNiwxMDMsODQsMjYsMTE1LDc2LDY4LDEyMCwxMjEsMjQsNzgsODIsMTVd",
+      c: "WzQsOTMsNTYsNzEsNDMsNjMsNzgsMTI2LDk4LDE4LDgyLDE1LDEwLDk2LDEwLDEwMiwxMTksMTI2LDc0LDkzLDM0LDExNCw3NCw2NSw4OCw0NiwyMywxOSw0MywzNCwyNCw5Niw1Nyw4Myw3LDc1LDQwLDgxLDk0LDEyMSw3NiwxMjEsMzYsNDIsNTAsMTEzLDU4LDExNCwyNSwzNyw4NSw0OSwxMjUsMSwxMjMsOTIsOTMsMjQsOTAsMSwxMTAsMzgsNzUsMzUsNzQsNzMsNDMsMTI3LDEwLDEyNCwzMSw1MSw4NCwxMTEsNDIsOSw4MSwxOSwzNCw2OSw5MywzNCw5MCwyMiw3NiwxMjEsNTcsMTI1LDEsNDMsNzYsMTEsMTIxLDgzLDY5LDM2LDQ0LDMzLDEwMCw1OSwzNSw2MSwxNywxMjUsNjksMSw2NSw4MiwxMjAsMTI0LDE2LDE5LDIyLDE1LDExOCw2Nyw3Niw2NSwxMDAsMTIzLDcyLDEwLDM2LDQ3LDcwLDk3LDI0LDk1LDcsMTcsNTEsOTAsMTEsMTcsNjgsNTIsMTIzLDEwLDEwMywzOCwxOSwxNCwxMDEsODIsOTgsMjMsMzMsMTI1LDI2LDEsMjUsODIsMTcsMTksNzksMTIxLDEsNjYsNzAsMTksMjYsNjMsOTIsODIsMTIzLDc5LDg5LDEwMSwyNSwxMjYsMjdd"
+    };
+
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function hashP(s) {
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < s.length; i++) {
+        let c = s.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 2654435761);
+        h2 = Math.imul(h2 ^ c, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+    }
+
+    function enc(obj, p) {
+      const str = unescape(encodeURIComponent(JSON.stringify({ v: hashP(p), d: obj })));
+      const k = p + hashP(p);
+      const arr = [];
+      for (let i = 0; i < str.length; i++) arr.push(str.charCodeAt(i) ^ k.charCodeAt(i % k.length));
+      return btoa(JSON.stringify(arr));
+    }
+
+    function dec(raw, p) {
+      const arr = JSON.parse(atob(raw));
+      const k = p + hashP(p);
+      let s = '';
+      for (let i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i] ^ k.charCodeAt(i % k.length));
+      const o = JSON.parse(decodeURIComponent(escape(s)));
+      if (o.v !== hashP(p)) throw new Error('Sai');
+      return o.d;
+    }
+
+    function login() {
       const p = document.getElementById('pw').value;
       if (!p) return;
-      const h = await sha256(p);
       const badge = document.getElementById('roleBadge');
-
-      // Kiểm tra mật khẩu Quản trị cũ của bạn (hỗ trợ cả biến thể Unikey nếu có)
-      const isOldAdmin = (p === CONFIG.adminRawCheck) ||
-        (p === CONFIG.adminRawCheck.replace('Ơ}][', 'ƠƯươ')) ||
-        (p === CONFIG.adminRawCheck.replace('AW', 'Ă'));
-
-      if (isOldAdmin || CONFIG.adminHashes.includes(h)) {
-        role = 'admin';
+      try {
+        scripts = dec(VAULT.a, p);
+        role = 'admin'; kAdmin = p;
         document.body.classList.add('is-admin');
         badge.className = 'role-badge role-admin';
-        badge.textContent = '👑 Quản trị viên (Toàn quyền)';
-      } else if (h === CONFIG.guestHash) {
-        role = 'guest';
-        document.body.classList.remove('is-admin');
-        badge.className = 'role-badge role-guest';
-        badge.textContent = '👤 Khách (Chỉ được Sao chép)';
-      } else {
-        return alert('❌ Sai mật khẩu! Vui lòng kiểm tra lại.');
+        badge.textContent = '👑 Quản trị viên (Đã mở khóa F12)';
+      } catch {
+        try {
+          scripts = dec(VAULT.g, p);
+          role = 'guest';
+          document.body.classList.remove('is-admin');
+          badge.className = 'role-badge role-guest';
+          badge.textContent = '👤 Khách (Chỉ được Sao chép)';
+        } catch {
+          sendAlertToPhone('Nhập sai mật khẩu đăng nhập!');
+          return alert('❌ Sai mật khẩu! Nếu bạn là Quản trị viên, hãy dùng Thẻ Quản Trị từ Zalo để mở khóa.');
+        }
       }
       document.getElementById('pw').value = '';
       document.getElementById('lockScreen').classList.add('hidden');
       render();
     }
+    function loginWithAdminCard(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const cardObj = JSON.parse(reader.result.trim());
+          if (!cardObj.token) throw new Error();
+          scripts = dec(VAULT.c, cardObj.token);
+          role = 'admin';
+          kCardToken = cardObj.token;
+          document.body.classList.add('is-admin');
+          document.getElementById('roleBadge').className = 'role-badge role-admin';
+          document.getElementById('roleBadge').textContent = '👑 Quản trị viên (Xác thực qua Thẻ Zalo)';
+          document.getElementById('lockScreen').classList.add('hidden');
+          render();
+          alert('🎉 Xác thực Thẻ Quản Trị thành công!\nBạn đã có toàn quyền Quản trị viên và được phép mở F12.');
+        } catch {
+          sendAlertToPhone('Nạp Thẻ Quản Trị giả mạo hoặc không hợp lệ!');
+          alert('❌ Thẻ Quản Trị không hợp lệ hoặc không khớp với trang web này!');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function setupKeysAndCard() {
+      if (role !== 'admin') return;
+      const g = prompt('1/2. Nhập MẬT KHẨU KHÁCH mới (đưa cho em bạn/mọi người chỉ để xem & sao chép):');
+      if (!g || g.length < 4) return alert('Mật khẩu Khách phải từ 4 ký tự trở lên!');
+      const a = prompt('2/2. Nhập MẬT KHẨU QUẢN TRỊ mới của riêng bạn (từ 6 ký tự trở lên):');
+      if (!a || a.length < 6) return alert('Mật khẩu Quản trị phải từ 6 ký tự trở lên!');
+
+      kGuest = g;
+      kAdmin = a;
+      kCardToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2, '0')).join('');
+
+      const cardData = JSON.stringify({ owner: 'tap5080', type: 'ADMIN_CARD', token: kCardToken });
+      const dl = document.createElement('a');
+      dl.href = URL.createObjectURL(new Blob([cardData], { type: 'application/json' }));
+      dl.download = 'THE-QUAN-TRI-ADMIN.key';
+      dl.click();
+
+      alert('✅ Đã tạo xong Thẻ Quản Trị (THE-QUAN-TRI-ADMIN.key) và tải về máy!\n\n1. Hãy gửi tệp THE-QUAN-TRI-ADMIN.key này lên Cloud Zalo của bạn.\n2. Bấm tiếp nút "💾 Xuất gói lưu GitHub" ngay bên cạnh để cập nhật lên mạng.');
+    }
 
     function logout() {
-      role = '';
+      role = ''; scripts = []; kGuest = ''; kAdmin = ''; kCardToken = '';
       document.body.classList.remove('is-admin');
       document.getElementById('tb').innerHTML = '';
       document.getElementById('lockScreen').classList.remove('hidden');
@@ -156,7 +262,7 @@
     function render() {
       if (!role) return;
       const q = document.getElementById('q').value.trim().toLowerCase();
-      const list = CONFIG.scripts.filter(x => x.name.toLowerCase().includes(q));
+      const list = scripts.filter(x => x.name.toLowerCase().includes(q));
       document.getElementById('cnt').textContent = list.length;
       document.getElementById('tb').innerHTML = list.map(x => `
         <tr>
@@ -172,13 +278,11 @@
     }
 
     function cp(id) {
-      const item = CONFIG.scripts.find(x => x.id === id);
+      const item = scripts.find(x => x.id === id);
       if (!item) return;
       if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(item.code).then(() => alert('✅ Đã sao chép: ' + item.name)).catch(() => fallbackCopy(item.code, item.name));
-      } else {
-        fallbackCopy(item.code, item.name);
-      }
+      } else fallbackCopy(item.code, item.name);
     }
 
     function fallbackCopy(text, name) {
@@ -192,7 +296,7 @@
 
     function openModal(id = null) {
       if (role !== 'admin') return;
-      const item = id ? CONFIG.scripts.find(x => x.id === id) : null;
+      const item = id ? scripts.find(x => x.id === id) : null;
       document.getElementById('editId').value = item ? item.id : '';
       document.getElementById('sName').value = item ? item.name : '';
       document.getElementById('sCode').value = item ? item.code : '';
@@ -208,33 +312,25 @@
       const code = document.getElementById('sCode').value.trim();
       if (!name || !code) return alert('Vui lòng nhập đủ tên và mã script!');
       if (id) {
-        const idx = CONFIG.scripts.findIndex(x => x.id === id);
-        if (idx > -1) CONFIG.scripts[idx] = { id, name, code };
-      } else {
-        CONFIG.scripts.push({ id: Date.now().toString(36), name, code });
-      }
+        const idx = scripts.findIndex(x => x.id === id);
+        if (idx > -1) scripts[idx] = { id, name, code };
+      } else scripts.push({ id: Date.now().toString(36), name, code });
       render(); closeModal();
     }
 
     function del(id) {
       if (role !== 'admin' || !confirm('Xóa script này?')) return;
-      CONFIG.scripts = CONFIG.scripts.filter(x => x.id !== id);
+      scripts = scripts.filter(x => x.id !== id);
       render();
     }
 
-    async function changeGuestPass() {
+    function exportVault() {
       if (role !== 'admin') return;
-      const newGuest = prompt('Nhập MẬT KHẨU MỚI cho mọi người dùng (chỉ để vào xem & sao chép):');
-      if (!newGuest || !newGuest.trim()) return;
-      CONFIG.guestHash = await sha256(newGuest.trim());
-      alert('✅ Đã đổi mật khẩu Khách thành: ' + newGuest.trim() + '\n\nBấm tiếp nút "💾 Xuất code lưu GitHub" để lưu thay đổi lên mạng!');
-    }
-
-    function exportFullCode() {
-      if (role !== 'admin') return;
-      const codeStr = 'let CONFIG = ' + JSON.stringify(CONFIG, null, 2) + ';';
+      if (!kGuest || !kAdmin || !kCardToken) return alert('⚠️ Hãy bấm nút "🪪 Tạo Thẻ Zalo & Đổi MK" trước khi xuất gói dữ liệu!');
+      const newVault = { g: enc(scripts, kGuest), a: enc(scripts, kAdmin), c: enc(scripts, kCardToken) };
+      const codeStr = 'let VAULT = ' + JSON.stringify(newVault, null, 2) + ';';
       navigator.clipboard.writeText(codeStr);
-      alert('✅ Đã sao chép toàn bộ cấu hình & script mới!\n\nMở file index.html trên GitHub, bôi đen đoạn "let CONFIG = { ... };" và dán đè vào để cập nhật cho mọi người.');
+      alert('✅ Đã mã hóa toàn bộ script, mật khẩu & Thẻ Quản Trị!\n\nMở file index.html trên GitHub, bôi đen đoạn "let VAULT = { ... };" và dán đè vào.');
     }
 
     const ctx = document.getElementById('bgc').getContext('2d');
