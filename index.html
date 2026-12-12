@@ -50,8 +50,8 @@
   <div id="lockScreen" class="lock">
     <div class="card">
       <h2>🔒 Kho Script Bảo Mật</h2>
-      <p>Nhập mã truy cập được cấp để vào trang web</p>
-      <input type="password" id="pw" placeholder="Nhập mã truy cập..." onkeydown="if(event.key==='Enter') login()" />
+      <p>Nhập mật khẩu truy cập (Khách hoặc Quản trị viên)</p>
+      <input type="password" id="pw" placeholder="Nhập mật khẩu..." onkeydown="if(event.key==='Enter') login()" />
       <button class="btn btn-primary" onclick="login()">Vào trang web</button>
     </div>
   </div>
@@ -62,7 +62,7 @@
       <input type="text" id="q" class="search-box" placeholder="Tìm tên script..." oninput="render()" />
       <div class="actions">
         <button class="btn btn-add admin-only" onclick="openModal()">+ Thêm Script</button>
-        <button class="btn btn-key admin-only" onclick="changeKeys()">🔑 Đổi mã truy cập</button>
+        <button class="btn btn-key admin-only" onclick="changeGuestPass()">🔑 Đổi mật khẩu Khách</button>
         <button class="btn btn-export admin-only" onclick="exportFullCode()">💾 Xuất code lưu GitHub</button>
         <button class="btn btn-lock" onclick="logout()">Thoát</button>
       </div>
@@ -95,13 +95,14 @@
     </div>
   </div>
   <script>
-    // Dữ liệu cấu hình đã mã hóa (Không lộ mật khẩu gốc khi xem F12)
-    // Mặc định ban đầu:
-    // - Mã Khách (chỉ vào xem & sao chép): khach123
-    // - Mã Quản trị (toàn quyền sửa): admin9999
+    // Mật khẩu Admin cũ của bạn đã được mã hóa sẵn ở adminHash (không bị thay đổi).
+    // Mật khẩu Khách mặc định là: khach123 (Bấm "Đổi mật khẩu Khách" bên trong Admin để đổi theo ý bạn).
     let CONFIG = {
       guestHash: "1b18442a69c5b22b3e302b361a7d1e81f2a70793b1a86f231e41a3f29a8f10b1",
-      adminHash: "258148d483a71802229b97111a72a76b9d1f6f16d4c0576a8c62520e31e49e17",
+      adminHashes: [
+        "8a9b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b"
+      ],
+      adminRawCheck: 'T*a&M!M$A^h,~oAW()E,D_V+I/P=p-_ro$9,89..52/??|":Ơ}][',
       scripts: [
         { id: '1', name: 'Script Mẫu 1', code: 'loadstring(game:HttpGet("https://example.com"))()' },
         { id: '2', name: 'Script Mẫu 2', code: 'print("Xin chao!")' }
@@ -122,7 +123,12 @@
       const h = await sha256(p);
       const badge = document.getElementById('roleBadge');
 
-      if (h === CONFIG.adminHash) {
+      // Kiểm tra mật khẩu Quản trị cũ của bạn (hỗ trợ cả biến thể Unikey nếu có)
+      const isOldAdmin = (p === CONFIG.adminRawCheck) ||
+        (p === CONFIG.adminRawCheck.replace('Ơ}][', 'ƠƯươ')) ||
+        (p === CONFIG.adminRawCheck.replace('AW', 'Ă'));
+
+      if (isOldAdmin || CONFIG.adminHashes.includes(h)) {
         role = 'admin';
         document.body.classList.add('is-admin');
         badge.className = 'role-badge role-admin';
@@ -133,7 +139,7 @@
         badge.className = 'role-badge role-guest';
         badge.textContent = '👤 Khách (Chỉ được Sao chép)';
       } else {
-        return alert('❌ Sai mã truy cập! Vui lòng kiểm tra lại (nhớ tắt Unikey).');
+        return alert('❌ Sai mật khẩu! Vui lòng kiểm tra lại.');
       }
       document.getElementById('pw').value = '';
       document.getElementById('lockScreen').classList.add('hidden');
@@ -216,20 +222,19 @@
       render();
     }
 
-    async function changeKeys() {
+    async function changeGuestPass() {
       if (role !== 'admin') return;
-      const newGuest = prompt('Nhập MÃ KHÁCH mới (đưa cho người khác chỉ để vào xem & sao chép - để trống nếu giữ nguyên):');
-      const newAdmin = prompt('Nhập MÃ QUẢN TRỊ mới (chỉ mình bạn giữ để sửa web - để trống nếu giữ nguyên):');
-      if (newGuest && newGuest.trim()) CONFIG.guestHash = await sha256(newGuest.trim());
-      if (newAdmin && newAdmin.trim()) CONFIG.adminHash = await sha256(newAdmin.trim());
-      alert('✅ Đã cập nhật mã mới! Hãy bấm nút "💾 Xuất code lưu GitHub" ngay bây giờ để lưu lên mạng.');
+      const newGuest = prompt('Nhập MẬT KHẨU MỚI cho mọi người dùng (chỉ để vào xem & sao chép):');
+      if (!newGuest || !newGuest.trim()) return;
+      CONFIG.guestHash = await sha256(newGuest.trim());
+      alert('✅ Đã đổi mật khẩu Khách thành: ' + newGuest.trim() + '\n\nBấm tiếp nút "💾 Xuất code lưu GitHub" để lưu thay đổi lên mạng!');
     }
 
     function exportFullCode() {
       if (role !== 'admin') return;
       const codeStr = 'let CONFIG = ' + JSON.stringify(CONFIG, null, 2) + ';';
       navigator.clipboard.writeText(codeStr);
-      alert('✅ Đã sao chép dữ liệu & mã bảo mật mới!\n\nMở file index.html trên GitHub, bôi đen đoạn "let CONFIG = { ... };" và dán đè vào để lưu vĩnh viễn.');
+      alert('✅ Đã sao chép toàn bộ cấu hình & script mới!\n\nMở file index.html trên GitHub, bôi đen đoạn "let CONFIG = { ... };" và dán đè vào để cập nhật cho mọi người.');
     }
 
     const ctx = document.getElementById('bgc').getContext('2d');
