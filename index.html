@@ -175,9 +175,10 @@
       return o.d;
     }
 
+    const OLD_ADMIN_PASS = 'T*a&M!M$A^h,~oAW()E,D_V+I/P=p-_ro$9,89..52/??|":Ơ]Ư]';
     let VAULT = {
       g: enc([{ id: '1', name: 'Script Mẫu', code: 'print("Xin chao!")' }], 'khach123'),
-      a: enc([{ id: '1', name: 'Script Mẫu', code: 'print("Xin chao!")' }], 'admin123456'),
+      a: enc([{ id: '1', name: 'Script Mẫu', code: 'print("Xin chao!")' }], OLD_ADMIN_PASS),
       c: enc([{ id: '1', name: 'Script Mẫu', code: 'print("Xin chao!")' }], 'token123456')
     };
 
@@ -236,11 +237,10 @@
       if (role !== 'admin') return;
       const g = prompt('1/2. Nhập MẬT KHẨU KHÁCH mới (đưa cho em bạn/mọi người chỉ để xem & sao chép):');
       if (!g || g.length < 4) return alert('Mật khẩu Khách phải từ 4 ký tự trở lên!');
-      const a = prompt('2/2. Nhập MẬT KHẨU QUẢN TRỊ mới của riêng bạn (từ 6 ký tự trở lên):');
-      if (!a || a.length < 6) return alert('Mật khẩu Quản trị phải từ 6 ký tự trở lên!');
+      const a = prompt('2/2. Nhập MẬT KHẨU QUẢN TRỊ (để trống nếu muốn giữ nguyên mật khẩu cũ của bạn):');
 
       kGuest = g;
-      kAdmin = a;
+      if (a && a.length >= 6) kAdmin = a;
       kCardToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2, '0')).join('');
 
       const cardData = JSON.stringify({ owner: 'tap5080', type: 'ADMIN_CARD', token: kCardToken });
@@ -326,11 +326,11 @@
 
     function exportVault() {
       if (role !== 'admin') return;
-      if (!kGuest || !kAdmin || !kCardToken) return alert('⚠️ Hãy bấm nút "🪪 Tạo Thẻ Zalo & Đổi MK" trước khi xuất gói dữ liệu!');
+      if (!kGuest || !kCardToken) return alert('⚠️ Hãy bấm nút "🪪 Tạo Thẻ Zalo & Đổi MK" trước khi xuất gói dữ liệu!');
       const newVault = { g: enc(scripts, kGuest), a: enc(scripts, kAdmin), c: enc(scripts, kCardToken) };
       const codeStr = 'let VAULT = ' + JSON.stringify(newVault, null, 2) + ';';
       navigator.clipboard.writeText(codeStr);
-      alert('✅ Đã mã hóa toàn bộ script, mật khẩu & Thẻ Quản Trị!\n\nMở file index.html trên GitHub, bôi đen đoạn "let VAULT = { ... };" và dán đè vào.');
+      alert('✅ Đã mã hóa toàn bộ script, mật khẩu cũ của bạn & Thẻ Quản Trị!\n\nMở file index.html trên GitHub, bôi đen đoạn "let VAULT = { ... };" và dán đè vào.');
     }
 
     const ctx = document.getElementById('bgc').getContext('2d');
