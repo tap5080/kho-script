@@ -65,6 +65,9 @@
       <input type="text" id="q" class="search-box" placeholder="Tìm tên script..." oninput="render()" />
       <div class="actions">
         <button class="btn btn-add admin-only" onclick="openModal()">+ Thêm Script</button>
+                <button class="btn btn-add admin-only" onclick="document.getElementById('oldBakFile').click()">📂 Nạp 18 Script cũ</button>
+        <input type="file" id="oldBakFile" style="display:none" onchange="importOldBackup(event)" />
+
         <button class="btn btn-key admin-only" onclick="setupKeysAndCard()">🪪 Tạo Thẻ Zalo & Đổi MK</button>
         <button class="btn btn-export admin-only" onclick="exportVault()">💾 Xuất gói lưu GitHub</button>
         <button class="btn btn-lock" onclick="logout()">Khóa lại</button>
@@ -323,6 +326,35 @@
       if (role !== 'admin' || !confirm('Xóa script này?')) return;
       scripts = scripts.filter(x => x.id !== id);
       render();
+    }
+    function importOldBackup(e) {
+      if (role !== 'admin') return;
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          let raw = reader.result.trim();
+          if (raw.startsWith('{')) {
+            const obj = JSON.parse(raw);
+            raw = obj.d || raw;
+          }
+          const oldPass = prompt('Nhập mật khẩu của tệp 18 script cũ này để giải mã:');
+          if (!oldPass) return;
+          const list = dec(raw, oldPass);
+          if (!Array.isArray(list)) throw new Error();
+          scripts = list.map((x, i) => ({
+            id: x.id || String(Date.now() + i),
+            name: x.name || x.title || ('Script ' + (i + 1)),
+            code: x.code || x.content || x.script || x.text || ''
+          }));
+          render();
+          alert('🎉 Đã nạp thành công ' + scripts.length + ' script!\n\nHãy bấm tiếp nút "💾 Xuất gói lưu GitHub" và dán đè vào đoạn "let VAULT = { ... };" trên GitHub để lưu vĩnh viễn.');
+        } catch {
+          alert('❌ Sai mật khẩu hoặc tệp không đúng định dạng!');
+        }
+      };
+      reader.readAsText(file);
     }
 
     function exportVault() {
