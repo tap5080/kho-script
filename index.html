@@ -199,6 +199,8 @@
       document.getElementById('lockScreen').classList.add('hidden');
       render();
     }
+    let syncCountdownTimer = null;
+
     function loginWithAdminCard(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -237,8 +239,10 @@
         statusEl.textContent = '⚠️ Bấm nút màu cam để cài GitHub Token';
         return;
       }
+
+      if (syncCountdownTimer) clearInterval(syncCountdownTimer);
       statusEl.style.color = '#38bdf8';
-      statusEl.textContent = '⏳ Đang lưu...';
+      statusEl.textContent = '⏳ Đang gửi dữ liệu lên GitHub...';
 
       const useGuest = kGuest || localStorage.getItem('k_guest_saved') || 'khach123';
       const useAdmin = kAdmin || 'T*a&M!M$A^h,~oAW()E,D_V+I/P=p-_ro$9,89..52/??|":Ơ}][';
@@ -262,8 +266,21 @@
           body: JSON.stringify({ message: 'Auto sync', content: btoa(unescape(encodeURIComponent(updatedHtml))), sha: fileData.sha })
         });
         if (!resPut.ok) throw new Error('Lỗi ghi');
-        statusEl.style.color = '#34d399';
-        statusEl.textContent = '✅ Đã lưu (' + new Date().toLocaleTimeString('vi-VN') + ')';
+
+        let sec = 30;
+        statusEl.style.color = '#fbbf24';
+        statusEl.textContent = `⏱️ Đang cập nhật lên mạng: còn ${sec}s...`;
+        syncCountdownTimer = setInterval(() => {
+          sec--;
+          if (sec > 0) {
+            statusEl.textContent = `⏱️ Đang cập nhật lên mạng: còn ${sec}s...`;
+          } else {
+            clearInterval(syncCountdownTimer);
+            syncCountdownTimer = null;
+            statusEl.style.color = '#34d399';
+            statusEl.textContent = '✅ Đã lưu & đồng bộ xong (' + new Date().toLocaleTimeString('vi-VN') + ')';
+          }
+        }, 1000);
       } catch (err) {
         statusEl.style.color = '#ef4444';
         statusEl.textContent = '❌ ' + err.message;
@@ -293,7 +310,7 @@
       dl.click();
 
       await autoSyncToGitHub();
-      alert('✅ Đã cài đặt xong và tự động lưu lên GitHub!\nHãy gửi thẻ THE-QUAN-TRI-ADMIN.key lên Cloud Zalo.');
+      alert('✅ Đã cài đặt xong và đang đồng bộ lên GitHub!\nHãy gửi thẻ THE-QUAN-TRI-ADMIN.key lên Cloud Zalo.');
     }
     function logout() {
       role = ''; scripts = []; kGuest = ''; kAdmin = ''; kCardToken = '';
